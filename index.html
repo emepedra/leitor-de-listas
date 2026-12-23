@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Leitor de Listas</title>
+<style>:root{--papel:#fbfcfd;--folha:#fff;--tinta:#16243a;--suave:#5a6b82;--linha:#cfdcec;--linha2:#e6edf5;--caneta:#0b7a4b;--caneta2:#086039;--fundo:#e3f3ea;--alerta:#a34a00;--alertaf:#fff1e0;--erro:#b3203a;--errof:#fdebee;--raio:10px;color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:var(--papel);min-height:100dvh}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:1.35rem}h3{font-size:1rem}
+p{margin:.4em 0;max-width:68ch}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--linha);background:var(--folha);border-radius:8px;padding:.5rem .85rem;min-height:44px;font-weight:550}
+button:hover{border-color:var(--suave)}
+button.pri{background:var(--caneta);border-color:var(--caneta);color:#fff}button.pri:hover{background:var(--caneta2)}
+button.mini{min-height:36px;padding:.2rem .6rem;font-size:.875rem}
+button.perigo{color:var(--erro)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #2b6fd6;outline-offset:2px}
+input,select,textarea{border:1px solid #b5c4d6;border-radius:8px;padding:.45rem .6rem;background:#fff;min-height:44px;width:100%;min-width:0}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;min-height:0;accent-color:var(--caneta);flex:none}
+input[type=range]{padding:0;accent-color:var(--caneta);min-height:32px;border:0}
+label{font-size:.875rem;font-weight:550;display:block}label>input:not([type=checkbox]):not([type=radio]),label>select,label>textarea{margin-top:.25rem;font-weight:400;font-size:1rem}
+label.ck{display:flex;gap:.55rem;align-items:center;min-height:40px;font-weight:450;font-size:.95rem}
+.topo{display:flex;align-items:center;gap:1rem;padding:.7rem 1.25rem;padding-top:calc(.7rem + env(safe-area-inset-top));background:var(--folha);border-bottom:1px solid var(--linha)}
+.topo h1{font-size:1.1rem;margin-right:auto}
+.topo button{border:0;background:none}
+.corpo{display:grid;grid-template-columns:210px minmax(0,1fr);max-width:1480px;margin:auto}
+.passos{padding:1.25rem .75rem;display:flex;flex-direction:column;gap:.2rem;position:sticky;top:0;align-self:start}
+.passos button{border:0;background:none;text-align:left;display:flex;gap:.7rem;align-items:center;font-weight:500}
+.passos button[aria-current=step]{background:var(--fundo);color:var(--caneta2);font-weight:650}
+.passos .feito::after{content:"✓";margin-left:auto;color:var(--caneta)}
+main{padding:1.5rem 1.5rem 7rem;min-width:0}
+.cab{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:end;justify-content:space-between;margin-bottom:1rem}
+.cab p{margin:.25rem 0 0;color:var(--suave)}
+.lado{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:1.5rem;align-items:start}
+.pilha{display:grid;gap:.9rem}
+.linha{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.solta{border:2px dashed #9db4cf;border-radius:14px;background:repeating-linear-gradient(#fff 0 31px,#dfe9f5 31px 32px);padding:3.2rem 1.2rem;text-align:center}
+.solta.sobre{border-color:var(--caneta);background-color:var(--fundo)}
+.solta strong{font-size:1.2rem;display:block;margin-bottom:1rem}
+.solta .linha{justify-content:center}
+.tela{position:relative;background:#dde5ee;border-radius:var(--raio);overflow:auto;max-height:74dvh}
+.tela canvas{display:block;width:100%;touch-action:pan-x pan-y}
+#lupa{position:fixed;width:150px;height:150px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 14px #0006;pointer-events:none;display:none;z-index:30;background:#fff}
+.seg{display:inline-flex;border:1px solid var(--linha);border-radius:9px;overflow:hidden;background:#fff}
+.seg button{border:0;border-radius:0;font-size:.92rem}.seg button[aria-pressed=true]{background:var(--tinta);color:#fff}
+.aviso{padding:.7rem .9rem;border-radius:8px;background:var(--fundo);font-size:.93rem}
+.aviso.at{background:var(--alertaf);color:#6d3200}.aviso.er{background:var(--errof);color:#7d1228}
+.aviso:empty{display:none}
+.nota{color:var(--suave);font-size:.88rem}
+.rolo{overflow:auto;max-height:72dvh;border:1px solid var(--linha);border-radius:var(--raio);background:#fff;overscroll-behavior:contain}
+table{border-collapse:separate;border-spacing:0;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{border-right:1px solid var(--linha2);border-bottom:1px solid var(--linha2);padding:.25rem .5rem;text-align:left;white-space:nowrap}
+thead th{position:sticky;top:0;background:#f1f5fa;z-index:2;font-weight:600;font-size:.82rem}
+.dig td.q{padding:0;vertical-align:top;width:36px;min-width:36px;height:34px}
+.dig td.q button{display:block;width:100%;height:34px;min-height:0;border:0;border-radius:0;padding:0;font-size:.8rem;font-weight:700;position:relative;background:#fff}
+.dig td.q button.cf{box-shadow:inset 0 0 0 3px #ff9500}
+.dig .fx{position:sticky;left:0;background:#fff;z-index:1;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.dig thead .fx{z-index:3;background:#f1f5fa}
+.dig thead input{width:34px;min-height:28px;padding:0;border:0;background:none;text-align:center;font-size:.8rem}
+.dig td.n,.dig th.n{text-align:right}.dig td.tot{font-weight:700;background:#f6faf8}
+.letra{display:inline-block;background:#fff;color:#111;border-radius:4px;padding:0 4px;line-height:1.35;font-size:.75rem;box-shadow:0 0 0 1px #0003}
+.leg{border:1px solid var(--linha);border-radius:var(--raio);background:#fff}
+.leg>div{padding:.7rem .8rem;border-bottom:1px solid var(--linha2);display:grid;gap:.45rem}
+.leg>div:last-child{border:0}
+.leg .t{display:flex;gap:.6rem;align-items:center}
+.leg .t input{border-color:transparent;font-weight:650;padding-left:.3rem;min-height:36px}.leg .t input:hover{border-color:#b5c4d6}
+.am{width:34px;height:34px;border-radius:6px;flex:none;border:1px solid #0002}
+.leg .c{margin-left:auto;color:var(--suave);font-size:.85rem;white-space:nowrap}
+.leg .v{display:grid;grid-template-columns:1fr 84px;gap:.5rem}
+.leg .v input{min-height:40px}
+dialog{border:0;border-radius:14px;padding:1.2rem;max-width:min(620px,94vw);width:100%;box-shadow:0 12px 60px #0b1b3255;color:var(--tinta);max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#0d1c3080}
+.crops{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:.7rem 0}.crops canvas{width:100%;border-radius:8px;border:1px solid var(--linha);aspect-ratio:1}
+.crops figure{margin:0}.crops figcaption{font-size:.82rem;color:var(--suave)}
+.esc{display:flex;flex-wrap:wrap;gap:.4rem}.esc button[aria-pressed=true]{outline:3px solid var(--tinta);outline-offset:1px}
+.esc .am{width:22px;height:22px;display:inline-block;vertical-align:middle;margin-right:.4rem}
+.barra{position:fixed;inset:auto 0 0 0;background:#fffffff2;border-top:1px solid var(--linha);padding:.65rem 1.25rem calc(.65rem + env(safe-area-inset-bottom));display:flex;gap:.7rem;justify-content:flex-end;align-items:center;z-index:10}
+.barra .st{margin-right:auto;font-size:.9rem;color:var(--suave)}
+.fita{display:block;height:34px;max-width:260px;border-radius:4px}
+.co{color:var(--alerta);font-weight:650}.nao{color:var(--erro);font-weight:650}
+.item{display:flex;gap:.8rem;align-items:center;padding:.75rem .2rem;border-bottom:1px solid var(--linha)}.item>div{margin-right:auto;min-width:0}
+pre{background:#0f1d30;color:#dce8f7;padding:.8rem;border-radius:8px;overflow:auto;max-height:240px;font-size:.78rem;white-space:pre}
+details{border:1px solid var(--linha);border-radius:var(--raio);padding:.6rem .85rem;background:#fff}summary{cursor:pointer;font-weight:600;min-height:32px;align-content:center}
+details[open]>*+*{margin-top:.6rem}
+[hidden]{display:none!important}
+#espera{position:fixed;inset:0;background:#fffc;display:grid;place-content:center;z-index:50;font-weight:650;text-align:center;gap:.6rem}
+@media(max-width:1000px){.lado{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+ .corpo{display:block}.topo{padding-inline:.9rem;gap:.2rem}.topo h1{font-size:1rem}.topo button{padding:.4rem .5rem;font-size:.9rem}
+ .passos{position:sticky;top:0;z-index:9;flex-direction:row;overflow-x:auto;padding:.4rem .6rem;background:var(--papel);border-bottom:1px solid var(--linha);scrollbar-width:none}
+ .passos button{white-space:nowrap;padding:.35rem .7rem;font-size:.9rem}.passos .feito::after{margin-left:0}
+ main{padding:1rem .9rem 7rem}.barra{padding-inline:.9rem}.barra .st{font-size:.8rem;line-height:1.25}
+ .tela{max-height:62dvh}.rolo{max-height:66dvh}.dig .fx{max-width:112px}
+ .solta{padding:2.2rem .8rem}.solta button{width:100%}
+}
+@media(prefers-reduced-motion:no-preference){.passos button,button{transition:background .12s,border-color .12s}}
+#metBox:has(#lEscala[hidden]){grid-template-columns:1fr}
+.leg>details{padding:.7rem .8rem}.leg>details>div{display:grid;gap:.45rem;padding:.6rem 0;border-top:1px solid var(--linha2)}
+
+#listaN,#fora{list-style:none;margin:0;padding:0;border:1px solid var(--linha);border-radius:var(--raio);background:#fff;max-width:860px}
+.ln{display:grid;grid-template-columns:2rem 310px minmax(0,1fr) auto;gap:.3rem .8rem;align-items:center;padding:.4rem .7rem;border-bottom:1px solid var(--linha2);min-height:58px}
+.ln:last-child,#fora li:last-child{border:0}.ln.alvo{background:var(--fundo)}.ln.sobra{background:var(--alertaf)}
+.ln .num{color:var(--suave);font-size:.85rem;text-align:right}.ln .rec{color:var(--suave);font-size:.9rem;min-width:0;overflow:hidden}.ln .fita{height:auto!important;max-width:100%}
+.ficha{display:flex;align-items:center;border:1px solid var(--linha);border-radius:8px;background:#fff;cursor:grab;user-select:none;-webkit-user-select:none;min-width:0}
+.ln.alvo .ficha{border-color:var(--caneta);box-shadow:0 0 0 1px var(--caneta)}
+.pega{border:0;background:none;touch-action:none;cursor:grab;width:44px;padding:0;font-size:1.25rem;color:var(--suave);flex:none;-webkit-touch-callout:none}
+.txt{padding:.4rem .7rem .4rem .1rem;font-weight:600;overflow-wrap:anywhere;flex:1}.vazia{color:var(--suave)}
+.acoes{display:flex;gap:.35rem;justify-content:flex-end}
+.puxando,.puxando *{cursor:grabbing!important}.puxando{user-select:none;-webkit-user-select:none}
+#fora{margin-top:.5rem}#fora li{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.4rem .8rem;border-bottom:1px solid var(--linha2)}
+#tEnvio .fx{position:sticky;left:0;background:#fff;z-index:1;max-width:46vw;overflow:hidden;text-overflow:ellipsis}#tEnvio thead .fx{z-index:3;background:#f1f5fa}
+@media(max-width:760px){.ln{grid-template-columns:1.5rem minmax(0,1fr) auto;padding:.5rem .6rem;gap:.3rem .5rem}.ln .rec{grid-column:2/-1}.ln .vaga{grid-column:1/3}.ln .num{align-self:start;padding-top:.5rem}}
+</style></head><body>
+<header class="topo"><h1>Leitor de Listas</h1><button id="bArq">Arquivo</button></header>
+<div class="corpo">
+<nav class="passos" aria-label="Etapas">
+<button data-p="foto">Foto</button><button data-p="grade">Grade</button><button data-p="leitura">Cores e legenda</button><button data-p="alunos">Alunos</button><button data-p="planilha">CSV</button>
+</nav>
+<main>
+<section id="p-foto">
+ <div class="cab"><div><h2>Escolha a foto da lista</h2><p id="ondeLe">A foto é lida neste aparelho e não é enviada para lugar nenhum.</p></div></div>
+ <div class="solta" id="solta"><strong>Arraste a foto para cá</strong>
+  <div class="linha"><button class="pri" id="bEscolher">Escolher foto</button><button id="bCamera">Tirar foto</button><button id="bExemplo">Ver com um exemplo fictício</button></div>
+  <p class="nota" style="margin:1rem auto 0">Foto de cima, com a folha esticada e sem sombra forte, dá o melhor resultado.</p></div>
+ <input type="file" id="arq" accept="image/*" hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden>
+</section>
+<section id="p-grade" hidden>
+ <div class="cab"><div><h2>Confira a grade</h2><p>Puxe os cantos verdes até as bordas dos quadrados, sem incluir o cabeçalho. Se uma linha ficar torta, puxe o cruzamento dela.</p></div></div>
+ <div class="lado"><div class="pilha">
+  <div class="linha"><div class="seg" id="vista"><button data-v="foto" aria-pressed="true">Foto</button><button data-v="hc" aria-pressed="false">Alto contraste</button><button data-v="pb" aria-pressed="false">Preto e branco</button></div>
+  <label style="flex:1;min-width:150px">Contraste<input type="range" id="ganho" min="1" max="6" step=".25" value="2"></label><div class="linha"><button class="mini" id="zMenos" aria-label="Diminuir">−</button><button class="mini" id="zMais" aria-label="Ampliar">+</button></div></div>
+  <div class="tela" id="tela"><canvas id="cv"></canvas></div></div>
+ <div class="pilha">
+  <div class="aviso at" id="modoAuto"></div>
+  <div id="gradeCtl" class="pilha"><div class="duo"><label>Linhas (alunos)<input type="number" id="nl" min="1" max="80" inputmode="numeric"></label><label>Colunas<input type="number" id="nc" min="1" max="60" inputmode="numeric"></label></div>
+  <div class="linha"><button id="bAuto">Contar sozinho</button><button id="bCantos">Procurar os cantos</button></div>
+  <label class="ck"><input type="checkbox" id="temNomes" checked>Os nomes estão à esquerda da grade</label>
+  <p class="nota">Puxe os pontos azuis até o começo dos nomes.</p>
+  <details><summary>Caneta fraca</summary><p class="nota">Aumente se quadrados pintados de leve aparecem como brancos. Diminua se manchas e sombras aparecem como cor.</p><input type="range" id="sens" min="6" max="30" step="1" value="16" aria-label="Sensibilidade à caneta fraca" style="direction:rtl"></details></div>
+ </div></div>
+</section>
+<section id="p-leitura" hidden>
+ <div class="cab"><div><h2 id="tLeitura">Versão digitalizada</h2><p id="resumo"></p></div><div class="linha"><button id="bConferir">Conferir duvidosos</button></div></div>
+ <div class="lado" id="lerBox"><div class="pilha"><div class="rolo"><table class="dig" id="dig"></table></div></div>
+ <div class="pilha" id="legBox"><div><h3>Legenda</h3><p class="nota">Escreva o que cada cor significa e quanto vale. Deixe o valor vazio para a cor não entrar na conta. Meio quadrado vale metade.</p></div>
+  <div class="leg" id="leg"></div>
+  <label>Separação de cores parecidas<input type="range" id="corte" min="8" max="40" step="1" value="20" style="direction:rtl"></label><p class="nota" style="margin-top:-.6rem">Mais à direita separa mais tons.</p>
+  <div class="linha"><button class="mini" id="bLegSalva">Guardar esta legenda</button><button class="mini" id="bLegUsa">Usar a legenda guardada</button></div></div></div>
+</section>
+<section id="p-alunos" hidden>
+ <div class="cab"><div><h2>Alunos</h2><p>Arraste cada nome até a linha certa, comparando com a foto.</p></div><div class="linha"><button class="pri" id="bImporta">Importar nomes</button><button id="bDesfaz" disabled>Desfazer</button></div></div>
+ <div class="pilha"><div class="aviso" id="avNomes" role="status"></div><ol id="listaN"></ol>
+ <div id="foraBox" hidden><h3>Fora da folha</h3><ul id="fora"></ul></div></div>
+</section>
+<section id="p-planilha" hidden>
+ <div class="cab"><div><h2>Gerar o CSV</h2><p>O Gemini usa este arquivo para preencher a planilha.</p></div></div>
+ <div class="lado"><div class="pilha"><div class="aviso" id="avEnvio"></div><div class="rolo"><table id="tEnvio"></table></div></div>
+ <div class="pilha">
+  <label>Turma<input id="turma" list="turmas" placeholder="1ºB" autocomplete="off"><datalist id="turmas"></datalist></label>
+  <div class="duo" id="metBox"><label>O que vai para a planilha<select id="metrica"><option value="cont">Contagem de cada cor</option><option value="soma">Total de pontos da linha</option><option value="pct">Porcentagem do total</option><option value="nota">Nota proporcional</option></select></label><label id="lEscala">Nota máxima<input id="escala" value="10" inputmode="decimal"></label></div>
+  <div id="destinos" class="pilha"></div>
+  <div class="linha"><button class="pri" id="bEnvia">Compartilhar CSV</button><button id="bBaixa">Baixar CSV</button></div>
+  <details><summary>Usar o Gemini sem a skill</summary><p class="nota">Copia o pedido completo, já com os dados. Basta colar no Gemini.</p><button id="bPedido">Copiar pedido para o Gemini</button></details>
+  <details><summary>Outras formas de copiar</summary><div class="pilha"><p class="nota">Os valores saem na ordem da tabela que você importou.</p><button id="bCopiaCol">Copiar só os valores</button><button id="bCopiaTab">Copiar tabela com as cores</button><button id="bCSV">Baixar tabela detalhada</button></div></details>
+ </div></div>
+</section>
+</main></div>
+<div class="barra"><span class="st" id="st" role="status"></span><button id="bVoltar">Voltar</button><button class="pri" id="bIr">Continuar</button></div>
+<canvas id="lupa" width="300" height="300"></canvas>
+<div id="espera" hidden><span id="esperaT"></span></div>
+<dialog id="dCel"></dialog><dialog id="dArq"></dialog><dialog id="dImp"></dialog>
+
+<script>/* Motor de leitura: papel, densidade de tinta, grade e classificação. Sem DOM, roda em Web Worker e em Node. */
+const Motor = (() => {
+  'use strict';
+  const LIN = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  const paraSRGB = v => { v = v < 0 ? 0 : v > 1 ? 1 : v; return 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055); };
+  const quantil = (a, q) => { if (!a.length) return 0; const s = Float64Array.from(a).sort(); return s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))]; };
+
+  /* 1. Mapa de papel: estima a cor do papel em cada ponto (luz desigual, sombra, folha amarelada). */
+  function preparar(rgba, w, h) {
+    const T = Math.max(8, Math.round(Math.max(w, h) / 40)), nx = Math.ceil(w / T), ny = Math.ceil(h / T);
+    const passo = Math.max(1, Math.floor(T / 24));
+    const blocos = new Array(nx * ny);
+    for (let by = 0; by < ny; by++) for (let bx = 0; bx < nx; bx++) {
+      const px = [];
+      for (let y = by * T; y < Math.min(h, (by + 1) * T); y += passo) for (let x = bx * T; x < Math.min(w, (bx + 1) * T); x += passo) {
+        const i = (y * w + x) * 4, r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+        if (r > 253 && g > 253 && b > 253) continue;            // branco digital (tarja), não é papel
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        if (mx < 70 || (mx - mn) / mx > 0.2) continue;          // tinta colorida ou muito escuro
+        px.push([LIN[r], LIN[g], LIN[b], LIN[r] * .3 + LIN[g] * .5 + LIN[b] * .2]);
+      }
+      const total = (T / passo) * (T / passo);
+      if (px.length < total * 0.04) continue;
+      px.sort((a, b) => a[3] - b[3]);
+      const ini = Math.floor(px.length * .75), fim = Math.max(ini + 1, Math.floor(px.length * .97)), m = [0, 0, 0];
+      for (let k = ini; k < fim; k++) for (let c = 0; c < 3; c++) m[c] += px[k][c] / (fim - ini);
+      blocos[by * nx + bx] = { m, n: px.length / total, l: m[0] * .3 + m[1] * .5 + m[2] * .2 };
+    }
+    const val = blocos.filter(Boolean);
+    const papelL = val.length ? quantil(val.map(b => b.l), .7) : 1;
+    // preenche buracos e suaviza com os vizinhos mais claros (o papel é sempre o mais claro)
+    const mapa = new Float32Array(nx * ny * 3);
+    for (let by = 0; by < ny; by++) for (let bx = 0; bx < nx; bx++) {
+      let viz = [];
+      for (let R = 2; R <= Math.max(nx, ny) && viz.length < 5; R += 2) {
+        viz = [];
+        for (let y = Math.max(0, by - R); y <= Math.min(ny - 1, by + R); y++) for (let x = Math.max(0, bx - R); x <= Math.min(nx - 1, bx + R); x++) {
+          const b = blocos[y * nx + x]; if (b && b.l > papelL * .2) viz.push(b);
+        }
+      }
+      if (!viz.length) viz = [{ m: [1, 1, 1], l: 1 }];
+      viz.sort((a, b) => a.l - b.l);
+      const a = Math.floor(viz.length * .5), z = Math.max(a + 1, Math.ceil(viz.length * .9));
+      for (let c = 0; c < 3; c++) { let s = 0; for (let k = a; k < z; k++) s += viz[k].m[c]; mapa[(by * nx + bx) * 3 + c] = s / (z - a); }
+    }
+    // densidade óptica por canal: D = -ln(cor / papel). Papel = 0; apertar mais a caneta multiplica D sem mudar a proporção entre canais.
+    const D = new Float32Array(w * h * 3);
+    for (let y = 0; y < h; y++) {
+      const fy = Math.min(ny - 1, Math.max(0, y / T - .5)), y0 = Math.floor(fy), y1 = Math.min(ny - 1, y0 + 1), ty = fy - y0;
+      for (let x = 0; x < w; x++) {
+        const fx = Math.min(nx - 1, Math.max(0, x / T - .5)), x0 = Math.floor(fx), x1 = Math.min(nx - 1, x0 + 1), tx = fx - x0;
+        const a = (y0 * nx + x0) * 3, b = (y0 * nx + x1) * 3, c = (y1 * nx + x0) * 3, d = (y1 * nx + x1) * 3, p = y * w + x;
+        for (let k = 0; k < 3; k++) {
+          const papel = (mapa[a + k] * (1 - tx) + mapa[b + k] * tx) * (1 - ty) + (mapa[c + k] * (1 - tx) + mapa[d + k] * tx) * ty;
+          D[p * 3 + k] = Math.min(4, Math.max(-.3, -Math.log(Math.max(.004, LIN[rgba[p * 4 + k]]) / papel)));
+        }
+      }
+    }
+    return { w, h, D };
+  }
+
+  /* 2. Imagem de alto contraste: multiplica a densidade, então o papel fica branco e a tinta fraca aparece sem trocar de cor. */
+  function altoContraste(im, ganho, pb) {
+    const { w, h, D } = im, out = new Uint8ClampedArray(w * h * 4), LUT = new Uint8ClampedArray(4097);
+    for (let i = 0; i <= 4096; i++) LUT[i] = paraSRGB(Math.exp(-i / 512));
+    for (let i = 0; i < w * h; i++) {
+      let r = D[i * 3], g = D[i * 3 + 1], b = D[i * 3 + 2];
+      if (pb) r = g = b = Math.max(r, g, b);
+      const f = v => LUT[Math.min(4096, Math.max(0, ((v - .05) * ganho * 512) | 0))];
+      out[i * 4] = f(r); out[i * 4 + 1] = f(g); out[i * 4 + 2] = f(b); out[i * 4 + 3] = 255;
+    }
+    return out;
+  }
+
+  /* 3. Geometria */
+  function homografia(q) { // quadrado unitário -> quadrilátero [tl,tr,br,bl]
+    const [a, b, c, d] = q, sx = a[0] - b[0] + c[0] - d[0], sy = a[1] - b[1] + c[1] - d[1];
+    const dx1 = b[0] - c[0], dx2 = d[0] - c[0], dy1 = b[1] - c[1], dy2 = d[1] - c[1], z = dx1 * dy2 - dx2 * dy1 || 1e-9;
+    const g = (sx * dy2 - dx2 * sy) / z, h = (dx1 * sy - sx * dy1) / z;
+    return [b[0] - a[0] + g * b[0], d[0] - a[0] + h * d[0], a[0], b[1] - a[1] + g * b[1], d[1] - a[1] + h * d[1], a[1], g, h];
+  }
+  const ponto = (H, u, v) => { const k = H[6] * u + H[7] * v + 1; return [(H[0] * u + H[1] * v + H[2]) / k, (H[3] * u + H[4] * v + H[5]) / k]; };
+  function amostra(im, x, y, o) {
+    const { w, h, D } = im; x = Math.min(w - 1.001, Math.max(0, x)); y = Math.min(h - 1.001, Math.max(0, y));
+    const x0 = x | 0, y0 = y | 0, tx = x - x0, ty = y - y0, p = (y0 * w + x0) * 3, q = p + w * 3;
+    for (let k = 0; k < 3; k++) o[k] = (D[p + k] * (1 - tx) + D[p + 3 + k] * tx) * (1 - ty) + (D[q + k] * (1 - tx) + D[q + 3 + k] * tx) * ty;
+  }
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  function retificar(im, q) {
+    const W = Math.max(60, Math.min(1100, Math.round(Math.max(dist(q[0], q[1]), dist(q[3], q[2]))))), Hh = Math.max(60, Math.min(1500, Math.round(Math.max(dist(q[0], q[3]), dist(q[1], q[2])))));
+    const H = homografia(q), R = new Float32Array(W * Hh * 3), o = [0, 0, 0];
+    for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) { const p = ponto(H, (x + .5) / W, (y + .5) / Hh); amostra(im, p[0], p[1], o); R.set(o, (y * W + x) * 3); }
+    return { W, H: Hh, R, hom: H };
+  }
+  /* Energia de borda ao longo do eixo: borra no sentido da linha (some o hachurado) e mede troca de cor + traço fino. */
+  function energia(ret, eixo, ini, fim, compr, delta) {
+    const { W, H, R } = ret, N = eixo ? H : W, E = new Float32Array(N), faixas = Math.max(1, Math.round((fim - ini) / compr));
+    const perfil = new Float32Array(N * 3);
+    for (let f = 0; f < faixas; f++) {
+      const a = Math.round(ini + (fim - ini) * f / faixas), z = Math.max(a + 1, Math.round(ini + (fim - ini) * (f + 1) / faixas));
+      for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) {
+        let s = 0; for (let j = a; j < z; j++) s += R[(eixo ? i * W + j : j * W + i) * 3 + k];
+        perfil[i * 3 + k] = s / (z - a);
+      }
+      for (let i = 0; i < N; i++) {
+        const i0 = Math.max(0, i - delta), i1 = Math.min(N - 1, i + delta); let g = 0, l = 0;
+        for (let k = 0; k < 3; k++) {
+          const A = perfil[i0 * 3 + k], B = perfil[i1 * 3 + k], C = perfil[i * 3 + k];
+          g += Math.abs(A - B); l += Math.max(0, C - Math.max(A, B)) + .7 * Math.max(0, Math.min(A, B) - C);
+        }
+        E[i] += (Math.min(1, g) + Math.min(1, l) * 1.2) / faixas;
+      }
+    }
+    const m = E.reduce((a, b) => a + b, 0) / N || 1; let v = 0; for (const e of E) v += (e - m) * (e - m);
+    const sd = Math.sqrt(v / N) || 1; return E.map(e => Math.min(4, (e - m) / sd));
+  }
+  /* Programação dinâmica: N faixas entre 0 e L, espaçamento quase regular, linhas nos picos de energia. */
+  function linhas(E, n, rigidez, livre) {
+    const L = E.length, s = L / n, folga = Math.max(2, Math.round(s * (livre || .45)));
+    let ant = new Map([[0, 0]]); const volta = [];
+    for (let i = 1; i <= n; i++) {
+      const cur = new Map(), bk = new Map(), c = Math.round(i * s), jan = i === n ? 0 : Math.round(Math.min(s * 1.2, folga * 1.6));
+      for (let x = Math.max(1, c - jan); x <= Math.min(L, c + jan); x++) {
+        let best = -1e9, bp = 0;
+        for (const [p, sc] of ant) { const d = x - p; if (d < s * .5 || d > s * 1.6) continue; const e = (d - s) / s, t = sc - rigidez * e * e; if (t > best) { best = t; bp = p; } }
+        if (best > -1e8) { cur.set(x, best + (i === n ? 0 : E[Math.min(L - 1, x)])); bk.set(x, bp); }
+      }
+      if (!cur.size) return { pos: Array.from({ length: n + 1 }, (_, k) => k * s), nota: -1e9 };
+      volta.push(bk); ant = cur;
+    }
+    const pos = [L]; let x = L; for (let i = n - 1; i >= 0; i--) { x = volta[i].get(x); pos.unshift(x); }
+    return { pos, nota: ant.get(L) };
+  }
+  function estimar(ret, eixo, min, max) {
+    const L = eixo ? ret.H : ret.W, O = eixo ? ret.W : ret.H;
+    let melhor = null; const CUSTO = .9;
+    for (let n = min; n <= Math.min(max, Math.floor(L / 6)); n++) {
+      const E = energia(ret, eixo, 0, O, O / 12, Math.max(1, Math.round(L / n * .13)));
+      const r = linhas(E, n, 14);
+      const meio = r.pos.slice(1).reduce((s, p, i) => s + E[Math.round((p + r.pos[i]) / 2)], 0) / n; // energia no meio das faixas: alta = faltam linhas
+      const nota = r.nota - meio * n - n * CUSTO;
+      if (!melhor || nota > melhor.nota) melhor = { n, nota };
+    }
+    return melhor ? melhor.n : min;
+  }
+  /* Grade completa: nós (nl+1)x(nc+1) em coordenadas da foto. nl/nc = 0 pede estimativa. */
+  function grade(im, cantos, nl, nc) {
+    const ret = retificar(im, cantos), { W, H } = ret;
+    if (!nc) nc = estimar(ret, 0, 1, 50);
+    if (!nl) nl = estimar(ret, 1, 1, 60);
+    const cw = W / nc, ch = H / nl;
+    const ys = linhas(energia(ret, 1, 0, W, W / Math.min(nc, 12), Math.max(1, Math.round(ch * .13))), nl, 14).pos;
+    const xs = linhas(energia(ret, 0, 0, H, H / Math.min(nl, 12), Math.max(1, Math.round(cw * .13))), nc, 10).pos;
+    // ajuste local por faixas: acompanha linhas tortas e folha curvada
+    const ajusta = (pos, eixo, n, m, O, tam) => {
+      const nf = Math.max(1, Math.min(8, Math.round(m / 3))), des = [];
+      for (let f = 0; f < nf; f++) {
+        const E = energia(ret, eixo, O * f / nf, O * (f + 1) / nf, O / nf / 3, Math.max(1, Math.round(tam * .13))), d = new Float32Array(n + 1), R = Math.round(tam * .38);
+        // DP em i para que o desvio varie suavemente de uma linha para a outra
+        const S = 2 * R + 1, c = [], b = [];
+        for (let i = 0; i <= n; i++) {
+          c.push(new Float32Array(S)); b.push(new Int16Array(S));
+          for (let s = 0; s < S; s++) {
+            const dd = (s - R) / tam, y = Math.round(pos[i] + s - R), e = (i === 0 || i === n) ? (y < 0 || y >= E.length ? 0 : E[y] * .5) : E[Math.min(E.length - 1, Math.max(0, y))];
+            let best = i ? -1e9 : 0; if (i) for (let t = 0; t < S; t++) { const k = (s - t) / tam, v = c[i - 1][t] - 25 * k * k; if (v > best) { best = v; b[i][s] = t; } }
+            c[i][s] = best + e - 5 * dd * dd;
+          }
+        }
+        let s = 0; for (let k = 1; k < S; k++) if (c[n][k] > c[n][s]) s = k;
+        for (let i = n; i >= 0; i--) { d[i] = s - R; s = b[i][s]; }
+        des.push(d);
+      }
+      return (i, u) => { const g = Math.min(nf - 1, Math.max(0, u * nf - .5)), a = Math.floor(g), z = Math.min(nf - 1, a + 1), t = g - a; return pos[i] + des[a][i] * (1 - t) + des[z][i] * t; };
+    };
+    const fy = ajusta(ys, 1, nl, nc, W, ch), fx = ajusta(xs, 0, nc, nl, H, cw), nos = [];
+    for (let i = 0; i <= nl; i++) { const l = []; for (let j = 0; j <= nc; j++) l.push(ponto(ret.hom, fx(j, ys[i] / H) / W, fy(i, xs[j] / W) / H)); nos.push(l); }
+    return { nl, nc, nos };
+  }
+  function regular(cantos, nl, nc) { const H = homografia(cantos), nos = []; for (let i = 0; i <= nl; i++) { const l = []; for (let j = 0; j <= nc; j++) l.push(ponto(H, j / nc, i / nl)); nos.push(l); } return { nl, nc, nos }; }
+
+  /* 4. Sugestão da área de marcas: maior bloco denso de tinta. */
+  function sugerirCantos(im) {
+    const { w, h, D } = im, t = Math.max(3, Math.round(Math.max(w, h) / 220)), nx = Math.floor(w / t), ny = Math.floor(h / t), m = new Uint8Array(nx * ny);
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      let c = 0, n = 0, neg = 0;
+      for (let j = 0; j < t; j++) for (let i = 0; i < t; i++) { const p = ((y * t + j) * w + x * t + i) * 3, a = D[p], b = D[p + 1], d = D[p + 2], mx = Math.max(a, b, d), mn = Math.min(a, b, d); n++; if (mx - mn > .4 || mn > .7) c++; if (mx < -.05) neg++; }
+      if (c / n > .6) m[y * nx + x] = 1;
+    }
+    // componentes de tinta densa
+    const f = m, vis = new Uint8Array(nx * ny), comps = [];
+    for (let i = 0; i < f.length; i++) { if (!f[i] || vis[i]) continue; const st = [i], comp = []; vis[i] = 1; while (st.length) { const p = st.pop(); if (m[p]) comp.push(p); const x = p % nx, y = (p / nx) | 0; for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (a >= 0 && b >= 0 && a < nx && b < ny) { const q = b * nx + a; if (f[q] && !vis[q]) { vis[q] = 1; st.push(q); } } } if (comp.length > 6) comps.push(comp); }
+    // junta os pedaços empilhados na mesma faixa vertical (fileiras em branco cortam o bloco)
+    const cx = c => { const v = c.map(p => p % nx).sort((a, b) => a - b); return [v[v.length * .02 | 0], v[v.length * .98 | 0]]; };
+    // descarta blocos encostados na borda da foto (mesa, espiral, roupa)
+    const util = comps.filter(c => { const v = c.map(p => p % nx), y = c.map(p => (p / nx) | 0); return Math.min(...v) > 0 && Math.max(...v) < nx - 1 && Math.max(...y) < ny - 1 && Math.min(...y) > 0; });
+    util.sort((a, b) => b.length - a.length);
+    let melhor = util[0] ? util[0].slice() : [];
+    if (util[0]) { const [a, b] = cx(util[0]), lg = b - a; 
+      const fy = c => { let a = 1e9, b = -1; for (const p of c) { const y = (p / nx) | 0; if (y < a) a = y; if (y > b) b = y; } return [a, b]; };
+      let ax = a, bx = b, [y0, y1] = fy(util[0]), rest = util.slice(1), mudou = true;
+      while (mudou) { mudou = false; rest = rest.filter(c => { const [x, y] = cx(c), [t0, t1] = fy(c); const cheio = c.length / ((y - x + 1) * (t1 - t0 + 1)) > .3 && Math.min(y - x, t1 - t0) >= 3 && c.length > 14;
+        const empilha = x >= a - lg * .15 && y <= b + lg * .15 && c.length > 10, lado = cheio && x - bx < nx * .05 && ax - y < nx * .05 && t0 >= y0 - 3 && t1 <= y1 + 3;
+        if ((empilha && t0 - y1 < ny * .07 && y0 - t1 < ny * .07) || lado) { if (lado) { ax = Math.min(ax, x); bx = Math.max(bx, y); } melhor.push(...c); y0 = Math.min(y0, t0); y1 = Math.max(y1, t1); mudou = true; return false; } return true; }); } }
+    if (melhor.length < 12) return [[w * .1, h * .1], [w * .9, h * .1], [w * .9, h * .9], [w * .1, h * .9]];
+    const ext = (fn, dx, dy) => { let b = null, s = -1e9; for (const p of melhor) { const x = p % nx, y = (p / nx) | 0, v = fn(x, y); if (v > s) { s = v; b = [(x + dx) * t, (y + dy) * t]; } } return b; };
+    return [ext((x, y) => -x - y, 0, 0), ext((x, y) => x - y, 1, 0), ext((x, y) => x + y, 1, 1), ext((x, y) => y - x, 0, 1)];
+  }
+
+  /* 5. Leitura do quadrado */
+  const CLASSES = ['vermelho', 'rosa', 'vinho', 'verde', 'azul', 'amarelo', 'cinza', 'preto'];
+  function matiz(d) { // ângulo da tinta no plano de cor da densidade; não depende da pressão da caneta
+    const a = d[1] - (d[0] + d[2]) / 2, b = (d[2] - d[0]) * .8660254; return (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+  }
+  function recorte(im, g, i, j, N, margem) {
+    const a = g.nos[i][j], b = g.nos[i][j + 1], c = g.nos[i + 1][j + 1], d = g.nos[i + 1][j], P = new Float32Array(N * N * 3), o = [0, 0, 0], esp = 1 - 2 * margem;
+    const sub = Math.max(1, Math.min(4, Math.round(Math.max(dist(a, b), dist(a, d)) * esp / N)));
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let s0 = 0, s1 = 0, s2 = 0;
+      for (let q = 0; q < sub; q++) for (let r = 0; r < sub; r++) {
+        const u = margem + (x + (r + .5) / sub) / N * esp, v = margem + (y + (q + .5) / sub) / N * esp;
+        amostra(im, (a[0] * (1 - u) + b[0] * u) * (1 - v) + (d[0] * (1 - u) + c[0] * u) * v, (a[1] * (1 - u) + b[1] * u) * (1 - v) + (d[1] * (1 - u) + c[1] * u) * v, o);
+        s0 += o[0]; s1 += o[1]; s2 += o[2];
+      }
+      const p = (y * N + x) * 3, k = sub * sub; P[p] = s0 / k; P[p + 1] = s1 / k; P[p + 2] = s2 / k;
+    }
+    return P;
+  }
+  function borrar(P, N, r) {
+    let A = P; for (let pass = 0; pass < 2; pass++) { const B = new Float32Array(A.length); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (let k = 0; k < 3; k++) { let s = 0, n = 0; for (let t = -r; t <= r; t++) { const X = pass ? x : x + t, Y = pass ? y + t : y; if (X < 0 || Y < 0 || X >= N || Y >= N) continue; s += A[(Y * N + X) * 3 + k]; n++; } B[(y * N + x) * 3 + k] = s / n; } A = B; } return A;
+  }
+  const familia = h => h > 340 || h < 90 ? 'q' : h < 150 ? 'a' : h < 245 ? 'v' : 'z';
+  /* Separa duas regiões por uma reta? Metade desenhada à mão separa bem; letra sobre a cor ou hachurado, não. */
+  function separavel(cls, N, A, Bk) {
+    let ax = 0, ay = 0, an = 0, bx = 0, by = 0, bn = 0;
+    for (let p = 0; p < N * N; p++) { const x = p % N, y = (p / N) | 0; if (A(cls[p])) { ax += x; ay += y; an++; } else if (Bk(cls[p])) { bx += x; by += y; bn++; } }
+    if (!an || !bn) return 0;
+    ax /= an; ay /= an; bx /= bn; by /= bn; const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy); if (L / N < .24) return 0;
+    const pa = [], pb = []; for (let p = 0; p < N * N; p++) { const v = ((p % N) * dx + ((p / N) | 0) * dy) / L; if (A(cls[p])) pa.push(v); else if (Bk(cls[p])) pb.push(v); }
+    let best = 0; for (let t = -N * 1.5; t < N * 2.5; t++) { const a = pa.filter(v => v < t).length / an, b = pb.filter(v => v >= t).length / bn; best = Math.max(best, Math.min(a, b)); }
+    return best;
+  }
+  /* Lê um quadrado: quais tintas, quanto de cada, se é meio, se há letra ou risco por cima. */
+  function lerQuadrado(im, g, i, j, limiar) {
+    const N = 24, T = N * N, P = recorte(im, g, i, j, N, .13), B = borrar(P, N, 2), r = { partes: [], letra: false, duvida: '' };
+    const mxP = new Float32Array(T), mxB = new Float32Array(T), borda = p => { const x = p % N, y = (p / N) | 0; return x < 4 || y < 4 || x > N - 5 || y > N - 5; };
+    for (let p = 0; p < T; p++) { mxP[p] = Math.max(P[p * 3], P[p * 3 + 1], P[p * 3 + 2]); mxB[p] = Math.max(B[p * 3], B[p * 3 + 1], B[p * 3 + 2]); }
+    const pico = quantil(mxP, .9), anel = []; for (let p = 0; p < T; p++) if (borda(p)) anel.push(p);
+    let cob = 0; for (let p = 0; p < T; p++) if (mxB[p] >= limiar) cob++; cob /= T;
+    if (cob < .06 || pico < limiar) { if (cob > .3) r.duvida = 'cor muito fraca'; return r; }
+    let traco = 0; for (let p = 0; p < T; p++) if (mxP[p] > .35 * pico) traco++; traco /= T;
+    const anelForte = anel.filter(p => mxB[p] > .35 * pico).length / anel.length;
+    const media = lista => { const m = [0, 0, 0]; for (const p of lista) for (let c = 0; c < 3; c++) m[c] += P[p * 3 + c] / lista.length; return m.map(v => Math.max(0, v)); };
+    const cls = new Array(T), lim = Math.max(limiar, .16 * pico), cont = {};
+    for (let p = 0; p < T; p++) { const d = [B[p * 3], B[p * 3 + 1], B[p * 3 + 2]], mn = Math.min(...d); cls[p] = mxB[p] < lim ? 'b' : (mxB[p] - mn) / mxB[p] < .27 ? 'n' : familia(matiz(d)); cont[cls[p]] = (cont[cls[p]] || 0) + 1; }
+    const area = k => (cont[k] || 0) / T, tinta = k => k !== 'b';
+    const sepVazio = area('b') > .15 ? separavel(cls, N, tinta, k => k === 'b') : 0;
+    const fraco = anel.map(p => mxB[p]), medAnel = quantil(fraco, .5);
+    if (traco < .5 && anelForte < .5 && sepVazio < .82) {
+      // traço concentrado no meio: é letra ou risco. O fundo (anel) diz se o quadrado está pintado de leve ou em branco.
+      r.letra = traco > .1 && pico > .35;
+      const fundo = anel.filter(p => mxB[p] <= .45 * pico), m = media(fundo.length ? fundo : anel), mx = Math.max(...m), mn = Math.min(...m);
+      if (medAnel > limiar * 1.35 && (mx - mn) / mx > .3 && quantil(fraco, .25) > limiar) { r.partes = [{ d: m.concat(mx, m[2] - m[1]), f: 1 }]; if (medAnel < limiar * 1.8) r.duvida = 'cor fraca com letra'; return r; }
+      if (medAnel > limiar * 1.35) r.duvida = 'pode ser cor fraca';
+      return r;
+    }
+    const fams = ['q', 'a', 'v', 'z', 'n'].filter(k => cont[k]).sort((a, b) => cont[b] - cont[a]);
+    // letra verde sobre rosa vira cinza na mistura: a cor de baixo é a que aparece pura
+    let fn = 0; for (let p = 0; p < T; p++) if (cls[p] === 'n') fn += mxB[p] / cont.n;
+    if (fams[0] === 'n' && fams[1] && fn < 1.8 && area('n') < .66 && area(fams[1]) > .16 && separavel(cls, N, c => c === 'n', c => c === fams[1]) < .85) { const k = fams[1]; fams[1] = 'n'; fams[0] = k; r.duvida = 'letra sobre a cor'; }
+    const f1 = fams[0];
+    let f2 = null, s2 = 0;
+    for (const k of fams.slice(1)) {
+      if (area(k) < (k === 'n' || f1 === 'n' ? .26 : .13)) continue;
+      const s = separavel(cls, N, c => c === f1, c => c === k); if (s > (k === 'n' || f1 === 'n' ? .88 : .78)) { f2 = k; s2 = s; break; }
+    }
+    const resto = fams.filter(k => k !== f1 && k !== f2).reduce((s, k) => s + area(k), 0);
+    r.letra = resto > .1 && !f2 && area(f1) > .3;
+    const cor = k => { // pixels mais densos da região representam a tinta; o vão do hachurado diluiria a cor
+      const px = []; for (let p = 0; p < T; p++) if (cls[p] === k) px.push(p);
+      px.sort((a, b) => mxP[b] - mxP[a]); const a = Math.floor(px.length * (r.letra ? .2 : .05)); return media(px.slice(a, Math.max(a + 1, Math.floor(px.length * (r.letra ? .75 : .6)))));
+    };
+    if (cob < .42 || (sepVazio >= .82 && area('b') > .22 && (traco < .36 || anelForte < .4))) { r.letra = traco > .1; return r; } // risco fino atravessando o quadrado
+    const vazio = sepVazio >= .82 && area('b') > .22 ? area('b') : 0, base = area(f1) + (f2 ? area(f2) : 0) + vazio;
+    r.partes = [{ d: cor(f1), f: vazio || f2 ? area(f1) / base : 1 }]; if (f2) r.partes.push({ d: cor(f2), f: area(f2) / base });
+    r.partes.forEach((q, n) => { // extras para separar tintas neutras parecidas (cinza x preto)
+      const k = n ? f2 : f1, px = []; for (let p = 0; p < T; p++) if (cls[p] === k) px.push(p); px.sort((a, b) => P[b * 3] + P[b * 3 + 1] + P[b * 3 + 2] - P[a * 3] - P[a * 3 + 1] - P[a * 3 + 2]);
+      const t = media(px.slice(0, Math.max(1, Math.round(px.length * .15)))); q.d.push(Math.max(...t), t[2] - t[1]);
+    });
+    const m = r.partes[0].f;
+    if (m < 1) { r.medido = m; r.partes.forEach(p => p.f = .5); if (m > .78 || m < .25) r.duvida = 'proporção incerta'; } // metade à mão nunca dá 50% exato
+    if (f2 === 'n' || (f2 && f1 === 'n')) r.duvida = r.duvida || 'metade escura ou letra';
+    if (Math.max(...r.partes[0].d.slice(0, 3)) < .28) r.duvida = r.duvida || 'cor muito fraca';
+    if (resto > .45) r.duvida = r.duvida || 'cores misturadas';
+    return r;
+  }
+
+  /* 6. Descobre os grupos de cor da folha. Distância leva em conta matiz, pureza e força da tinta. */
+  function traco(d) {
+    const mx = Math.max(d[0], d[1], d[2]) || 1e-3, mn = Math.min(d[0], d[1], d[2]), m = (d[0] + d[1] + d[2]) / 3 || 1e-3;
+    return { h: matiz(d), s: (mx - mn) / mx, p: (d[1] - (d[0] + d[2]) / 2) / m, q: (d[2] - d[0]) * .866 / m, t: Math.log(Math.max(.05, mx)), topo: Math.log(Math.max(.05, d[3] || mx)), bg: d[4] === undefined ? d[2] - d[1] : d[4] };
+  }
+  function distTinta(a, b) {
+    const dt = Math.abs(a.t - b.t);
+    const dn = Math.hypot(a.p - b.p, a.q - b.q) / (Math.max(a.s, b.s) < .25 ? .3 : .12),  w = Math.min(1, Math.max(0, (Math.min(a.s, b.s) - .2) / .2)); // w=0: neutros
+    let dh = Math.abs(a.h - b.h); if (dh > 180) dh = 360 - dh;
+    const cor = Math.hypot(dh / 6, (a.s - b.s) / .2, dt / (familia(a.h) === 'q' && familia(b.h) === 'q' ? .5 : 1.1)), neu = Math.hypot(dn, (a.bg - b.bg) / .05, (a.topo - b.topo) / .3); // cinza x preto: subtom e traço mais denso
+    return w * cor + (1 - w) * neu;
+  }
+  function agrupar(itens, corte) { // aglomerativo, ligação média ponderada pelos centróides
+    let G = itens.map((d, i) => ({ d: d.slice(), n: 1, m: [i] }));
+    const junta = (a, b) => { const n = a.n + b.n; return { d: a.d.map((v, k) => (v * a.n + b.d[k] * b.n) / n), n, m: a.m.concat(b.m) }; };
+    G.forEach(g => g.t = traco(g.d));
+    if (G.length > 400) { // folha grande: junta antes os quase idênticos
+      const L = []; for (const g of G) { const a = L.find(l => distTinta(l.t0, g.t) < corte * .3); if (a) { const j = junta(a, g); a.d = j.d; a.n = j.n; a.m = j.m; } else { g.t0 = g.t; L.push(g); } }
+      G = L; G.forEach(g => g.t = traco(g.d));
+    }
+    const D = G.map((a, i) => G.map((b, j) => j < i ? distTinta(a.t, b.t) : 0)); const vivo = G.map(() => true);
+    for (;;) {
+      let mn = corte, x = -1, y = -1;
+      for (let i = 0; i < G.length; i++) if (vivo[i]) for (let j = 0; j < i; j++) if (vivo[j] && D[i][j] < mn) { mn = D[i][j]; x = i; y = j; }
+      if (x < 0) break;
+      const a = G[x], b = G[y];
+      for (let k = 0; k < G.length; k++) if (vivo[k] && k !== x && k !== y) { const dx = x > k ? D[x][k] : D[k][x], dy = y > k ? D[y][k] : D[k][y], v = (dx * a.n + dy * b.n) / (a.n + b.n); if (y > k) D[y][k] = v; else D[k][y] = v; }
+      G[y] = junta(a, b); vivo[x] = false;
+    }
+    G = G.filter((_, i) => vivo[i]); G.forEach(g => g.t = traco(g.d));
+    // grupos de 1 ou 2 quadrados quase iguais a um grupo grande são variação da mesma caneta
+    const grandes = G.filter(g => g.n > Math.max(2, itens.length * .01));
+    if (grandes.length) G = grandes.concat(G.filter(g => { if (grandes.includes(g)) return false; let b = null, d = corte * 1.7; for (const x of grandes) { const v = distTinta(g.t, x.t); if (v < d) { d = v; b = x; } } if (b) b.m = b.m.concat(g.m), b.n += g.n; return !b; }));
+    G.forEach(g => g.t = traco(g.d)); return G.sort((a, b) => b.n - a.n);
+  }
+  /* Tinta entre dois grupos: devolve o segundo grupo mais próximo quando a escolha não é segura. */
+  function ambiguo(d, grupos, id) {
+    const t = traco(d), l = grupos.map(g => ({ g, v: distTinta(t, traco(g.d)) })).sort((a, b) => a.v - b.v), meu = l.find(x => x.g.id === id), o = l.find(x => x.g.id !== id);
+    if (!meu) return null; if (o && o.v < meu.v * 1.12 + .1) return o.g; return meu.v > 4.5 ? meu.g : null;
+  }
+  function dividir(itens) { // separa um grupo em dois tons (ex.: cinza e preto) por 2-médias
+    const X = itens.map(d => { const t = traco(d), e = t.s < .3; return e ? [t.bg / .05, t.topo / .2] : [((t.h + 120) % 360) / 6, t.s / .2, t.t / .5]; });
+    const d2 = (a, b) => a.reduce((s, v, k) => s + (v - b[k]) ** 2, 0), med = L => L[0].map((_, k) => L.reduce((s, v) => s + v[k], 0) / L.length);
+    const c0 = med(X); let a = X.reduce((m, v) => d2(v, c0) > d2(m, c0) ? v : m), b = X.reduce((m, v) => d2(v, a) > d2(m, a) ? v : m), l = [];
+    for (let k = 0; k < 40; k++) { l = X.map(v => d2(v, a) <= d2(v, b) ? 0 : 1); const A = X.filter((_, i) => !l[i]), B = X.filter((_, i) => l[i]); if (!A.length || !B.length) break; a = med(A); b = med(B); }
+    return l;
+  }
+  function nomeCor(d) {
+    const c = traco(d), mx = Math.exp(c.t);
+    if (c.s < .3) return c.topo > .62 ? 'Preto' : 'Cinza';
+    if (c.h >= 90 && c.h < 150) return 'Amarelo'; if (c.h >= 150 && c.h < 245) return 'Verde';
+    if (c.h >= 245 && c.h < 315) return 'Azul'; if (c.h >= 315 && c.h < 345) return 'Roxo';
+    if (c.h >= 68 && c.h < 90) return 'Laranja';
+    if (c.s < .7 && mx > .9 && c.h < 50) return 'Vinho'; if (mx > 1.5 && c.h >= 49) return 'Vermelho'; if (mx > 1.7) return 'Rosa-escuro'; return 'Rosa';
+  }
+  const corTela = d => '#' + d.slice(0, 3).map(v => Math.round(paraSRGB(Math.exp(-v))).toString(16).padStart(2, '0')).join('');
+  function lerTudo(im, g, limiar) { const c = []; for (let i = 0; i < g.nl; i++) { const l = []; for (let j = 0; j < g.nc; j++) l.push(lerQuadrado(im, g, i, j, limiar)); c.push(l); }
+    // compara com a força normal de cada cor na folha: metade muito mais fraca costuma ser letra ou linha vizinha
+    const T = c.flat(), forca = {}, mx = d => Math.max(d[0], d[1], d[2]), fam = d => mx(d) - Math.min(d[0], d[1], d[2]) < .27 * mx(d) ? 'n' : familia(matiz(d));
+    for (const q of T) if (q.partes.length === 1 && q.partes[0].f === 1) (forca[fam(q.partes[0].d)] ||= []).push(mx(q.partes[0].d));
+    for (const q of T) for (const p of q.partes) { const f = forca[fam(p.d)] || []; if (q.duvida) continue; if (p.f < 1 && (f.length < 4 || mx(p.d) < .5 * quantil(f, .5))) q.duvida = 'metade fraca, pode ser letra'; else if (q.letra && mx(p.d) < .3) q.duvida = 'cor muito fraca com letra'; }
+    return c;
+  }
+
+  return { preparar, altoContraste, homografia, ponto, grade, regular, sugerirCantos, recorte, borrar, matiz, quantil, CLASSES, paraSRGB, retificar, lerQuadrado, lerTudo, agrupar, ambiguo, dividir, traco, distTinta, nomeCor, corTela, limiarPadrao: .16 };
+})();
+if (typeof module !== 'undefined') module.exports = Motor;
+</script>
+<script>const PEDIDO = "Lance os dados do CSV abaixo na planilha da turma, no Google Planilhas.\n\n1. A coluna Turma diz qual planilha ou aba usar. Da terceira coluna em diante, o título é a coluna de destino. Se não achar a planilha ou a coluna, ou se houver mais de uma possível, pergunte.\n2. Encontre cada aluno pelo nome, nunca pela posição. O nome pode estar abreviado, sem acento ou com letra errada. Se dois alunos servirem, ou nenhum, pergunte em vez de escolher.\n3. Escreva só na coluna de destino. Não mude mais nada. Se a célula já tiver outro valor ou uma fórmula, pergunte antes.\n4. \"8,5\" é o número oito e meio. \"0\" é zero e deve ser lançado. Vazio significa não mexer.\n5. No fim, confira a coluna e diga quantos alunos lançou, quais nomes casou por semelhança, quais do CSV ficaram de fora e quais alunos da planilha não vieram no CSV. Para esses, não ponha zero.\n6. Se não conseguir gravar na planilha, diga isso e me dê os valores na ordem dos alunos da planilha, para eu colar.";
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const el = (t, p, ...f) => { const e = document.createElement(t); for (const k in p || {}) { if (k === 'style') e.style.cssText = p[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), p[k]); else if (k in e && k !== 'list') e[k] = p[k]; else e.setAttribute(k, p[k]); } e.append(...f.filter(x => x != null)); return e; };
+const loja = { get(k, d) { try { return JSON.parse(localStorage.getItem('leitor.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('leitor.' + k, JSON.stringify(v)); } catch { } } };
+const num = s => { s = String(s ?? '').trim().replace(',', '.'); return s === '' || !isFinite(+s) ? null : +s; };
+const fmt = v => v == null ? '' : String(Math.round(v * 100) / 100).replace('.', ',');
+const quadro = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
+const st = t => { $('#st').textContent = t || ''; };
+const PASSOS = ['foto', 'grade', 'leitura', 'alunos', 'planilha'];
+let S = null, passo = 'foto', vista = 'foto', zoom = 1;
+
+function novo() { return { id: Date.now().toString(36), data: new Date().toISOString(), titulo: '', turma: '', modo: 'cores', auto: '', cantos: null, nomesX: null, g: null, cel: [], grupos: [], branco: { sig: 'Em branco', valor: '' }, letra: { sig: 'Letra no quadrado', modo: 'nada', valor: '' }, cab: [], seq: [], fora: [], total: 0, coluna: '', metrica: '' }; }
+
+/* ---------- navegação ---------- */
+function vai(p) {
+  if (p !== 'foto' && !S) return;
+  if (['leitura', 'alunos', 'planilha'].includes(p) && !S.g) return;
+  passo = p; PASSOS.forEach(x => $('#p-' + x).hidden = x !== p);
+  $$('.passos button').forEach(b => { const i = PASSOS.indexOf(b.dataset.p), a = PASSOS.indexOf(p); b.toggleAttribute('aria-current', false); if (i === a) b.setAttribute('aria-current', 'step'); b.classList.toggle('feito', !!S && i < a); b.disabled = !S && i > 0 || (S?.so && i === 1); });
+  $('#bVoltar').hidden = p === 'foto'; $('#bIr').hidden = p === 'planilha' || (p === 'foto' && !S);
+  $('.passos [aria-current]').scrollIntoView({ block: 'nearest', inline: 'center' });
+  st(''); if (p === 'grade') desenha(); if (p === 'leitura') pintaLeitura(); if (p === 'alunos') pintaNomes(); if (p === 'planilha') pintaPlanilha();
+  scrollTo(0, 0); if (S && p !== 'foto' && p !== 'grade') guarda();
+}
+async function espera(t, f) { $('#esperaT').textContent = t; $('#espera').hidden = false; await quadro(); try { return await f(); } finally { $('#espera').hidden = true; } }
+
+
+/* ---------- foto ---------- */
+let F = null; // { im, cv: foto, hc, pb } só em memória
+async function abre(arq) {
+  if (!arq) return; if (!/^image\//.test(arq.type) && !/\.(jpe?g|png|webp|heic)$/i.test(arq.name || '')) return aviso('Escolha um arquivo de imagem (JPG, PNG ou WEBP).');
+  const u = URL.createObjectURL(arq), img = new Image();
+  try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = u; }); } catch { URL.revokeObjectURL(u); return aviso('Este navegador não conseguiu abrir a imagem. Tente salvar como JPG.'); }
+  await carrega(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(u);
+}
+async function carrega(fonte, w, h, titulo) {
+  await espera('Lendo as cores da foto…', async () => {
+    const k = Math.min(1, 2200 / Math.max(w, h)), cv = el('canvas', { width: Math.round(w * k), height: Math.round(h * k) }), c = cv.getContext('2d', { willReadFrequently: true });
+    c.imageSmoothingQuality = 'high'; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(fonte, 0, 0, cv.width, cv.height);
+    F = { cv, im: Motor.preparar(c.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height) };
+    S = novo(); S.titulo = titulo || ''; zoom = 1; desfaz = null; realce(); await quadro(); cantosAuto(); await quadro(); calculaGrade(true);
+  });
+  vai('grade');
+}
+function realce() { const g = +$('#ganho').value; F.hc = tela(Motor.altoContraste(F.im, g, false)); F.pb = tela(Motor.altoContraste(F.im, g * 1.15, true)); }
+function tela(px) { const c = el('canvas', { width: F.cv.width, height: F.cv.height }); c.getContext('2d').putImageData(new ImageData(px, c.width, c.height), 0, 0); return c; }
+function cantosAuto() {
+  const w = F.cv.width; S.cantos = Motor.sugerirCantos(F.im); const e = Math.min(S.cantos[0][0], S.cantos[3][0]);
+  const l = Math.max(w * .02, e - w * .32); S.nomesX = [[l, S.cantos[0][1]], [l, S.cantos[3][1]]];
+}
+function calculaGrade(auto) {
+  S.g = Motor.grade(F.im, S.cantos, auto ? 0 : +$('#nl').value || 1, auto ? 0 : +$('#nc').value || 1); $('#nl').value = S.g.nl; $('#nc').value = S.g.nc; S.lido = false;
+  if (auto) { const C = Motor.lerTudo(F.im, S.g, +$('#sens').value / 100).flat(), pint = C.filter(q => q.partes.length).length / C.length; S.auto = pint > .12 ? '' : 'Quase nenhum quadrado pintado. Confira se a grade está no lugar certo.'; }
+  $('#modoAuto').textContent = S.auto;
+}
+
+/* ---------- desenho e arraste da grade ---------- */
+const cv = $('#cv');
+function desenha() {
+  if (!F) return; const W = cv.width = F.cv.width, H = cv.height = F.cv.height; cv.style.width = zoom * 100 + '%';
+  const c = cv.getContext('2d'); c.drawImage(vista === 'foto' ? F.cv : F[vista], 0, 0);
+  const e = escalaCv(), L = p => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); };
+  c.lineWidth = 1.5 * e; c.strokeStyle = '#ff2fa0';
+  if (S.g) { S.g.nos.forEach(L); for (let j = 0; j <= S.g.nc; j++) L(S.g.nos.map(r => r[j])); }
+  const P = (p, cor, r) => { c.beginPath(); c.arc(p[0], p[1], r * e, 0, 7); c.fillStyle = cor + '55'; c.fill(); c.lineWidth = 3 * e; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = 2 * e; c.strokeStyle = cor; c.stroke(); };
+  if ($('#temNomes').checked) { c.strokeStyle = '#1769e0'; c.setLineDash([6 * e, 5 * e]); L([S.cantos[0], S.nomesX[0], S.nomesX[1], S.cantos[3]]); c.setLineDash([]); S.nomesX.forEach(p => P(p, '#1769e0', 10)); }
+  S.cantos.forEach(p => P(p, '#0b7a4b', 11));
+}
+const escalaCv = () => cv.width / (cv.getBoundingClientRect().width || cv.width);
+let arr = null;
+const noCv = ev => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * cv.width / r.width, (ev.clientY - r.top) * cv.height / r.height]; };
+function alvo(p, toque) {
+  const e = escalaCv(), d = q => Math.hypot(q[0] - p[0], q[1] - p[1]) / e; let b = null, m = toque ? 30 : 18;
+  S.cantos.forEach((q, i) => { if (d(q) < m) { m = d(q); b = { t: 'canto', i }; } }); if ($('#temNomes').checked) S.nomesX.forEach((q, i) => { if (d(q) < m) { m = d(q); b = { t: 'nome', i }; } });
+  if (!b && S.g) { m = toque ? 16 : 10; S.g.nos.forEach((l, i) => l.forEach((q, j) => { if (d(q) < m) { m = d(q); b = { t: 'no', i, j }; } })); } return b;
+}
+cv.addEventListener('pointerdown', ev => { if (!S) return; const a = alvo(noCv(ev), ev.pointerType === 'touch'); if (!a) return; ev.preventDefault(); cv.setPointerCapture(ev.pointerId); arr = { ...a, ini: noCv(ev), nos: S.g && S.g.nos.map(l => l.map(q => q.slice())) }; });
+cv.addEventListener('touchstart', ev => { if (S && ev.touches.length === 1 && alvo(noCv(ev.touches[0]), true)) ev.preventDefault(); }, { passive: false });
+cv.addEventListener('pointermove', ev => {
+  if (!arr) { if (S && ev.pointerType === 'mouse') cv.style.cursor = alvo(noCv(ev)) ? 'grab' : 'default'; return; }
+  const p = noCv(ev); p[0] = Math.max(0, Math.min(cv.width, p[0])); p[1] = Math.max(0, Math.min(cv.height, p[1]));
+  if (arr.t === 'canto') S.cantos[arr.i] = p; else if (arr.t === 'nome') S.nomesX[arr.i] = p;
+  else { const dx = p[0] - arr.ini[0], dy = p[1] - arr.ini[1]; S.g.nos.forEach((l, i) => l.forEach((q, j) => { const o = arr.nos[i][j], k = Math.exp(-((i - arr.i) ** 2) * 1.2 - ((j - arr.j) ** 2) * 1.2); q[0] = o[0] + dx * k; q[1] = o[1] + dy * k; })); S.lido = false; }
+  lupa(ev, p); desenha();
+});
+const solta = async () => { if (!arr) return; const a = arr; arr = null; $('#lupa').style.display = 'none'; if (a.t === 'canto') { await espera('Ajustando a grade…', () => calculaGrade(false)); } desenha(); };
+cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta);
+function lupa(ev, p) { const l = $('#lupa'), c = l.getContext('2d'), e = escalaCv(), r = 34 * e; l.style.display = 'block'; const cima = ev.clientY > 200; l.style.left = Math.min(innerWidth - 156, Math.max(6, ev.clientX - 75)) + 'px'; l.style.top = (cima ? ev.clientY - 185 : ev.clientY + 45) + 'px'; c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 300); c.drawImage(vista === 'foto' ? F.cv : F[vista], p[0] - r, p[1] - r, 2 * r, 2 * r, 0, 0, 300, 300); c.strokeStyle = '#0b7a4b'; c.lineWidth = 3; c.beginPath(); c.moveTo(150, 90); c.lineTo(150, 210); c.moveTo(90, 150); c.lineTo(210, 150); c.stroke(); }
+
+/* ---------- leitura das cores ---------- */
+function leCores() {
+  const ant = S.grupos; S.cel = Motor.lerTudo(F.im, S.g, +$('#sens').value / 100); S.lido = true; S.cab = S.cab.length === S.g.nc ? S.cab : Array.from({ length: S.g.nc }, (_, i) => String(i + 1)); agrupa(ant);
+}
+function agrupa(ant) {
+  const P = []; S.cel.flat().forEach(q => q.partes.forEach(p => { if (p.d) P.push(p); }));
+  const nomes = {}; S.grupos = Motor.agrupar(P.map(p => p.d), +$('#corte').value / 10).map((g, i) => { const id = 'g' + i + '_' + Date.now().toString(36); g.m.forEach(k => P[k].g = id); return grupo(id, g.d, nomes); });
+  marcaAmbiguas();
+  herda(ant && ant.length ? ant : loja.get('legenda', { grupos: [] }).grupos, !(ant && ant.length));
+}
+// cor entre dois grupos: quem decide é a pessoa, não o programa
+const rara = g => { let n = 0; for (const q of S.cel.flat()) for (const p of q.partes) if (p.g === g.id) n++; return n <= Math.max(1, S.cel.length * S.cab.length * .005); };
+function marcaAmbiguas() { const raras = new Set(S.grupos.filter(rara).map(g => g.id)); S.cel.flat().forEach(q => { q.duvidaCor = ''; q.partes.forEach(p => { if (!p.d) return; if (raras.has(p.g)) { q.duvidaCor = 'cor rara nesta folha'; return; } const o = Motor.ambiguo(p.d, S.grupos, p.g); if (o) q.duvidaCor = o.id === p.g ? 'cor diferente das outras do grupo' : `cor entre ${G(p.g).nome} e ${o.nome}`; }); }); }
+const duv = q => q.ok ? '' : q.duvida || q.duvidaCor || '';
+const linhaPend = i => S.cel[i].some(duv);
+function grupo(id, d, nomes) { let n = Motor.nomeCor(d); nomes[n] = (nomes[n] || 0) + 1; if (nomes[n] > 1) n += ' ' + nomes[n]; return { id, d, cor: corForte(d), nome: n, sig: '', valor: '' }; }
+function corForte(d) { const mx = Math.max(d[0], d[1], d[2]), k = Math.min(2.2, (d[3] || mx) * 1.05 / mx); return Motor.corTela(d.slice(0, 3).map(v => v * k)); }
+function herda(base, guardada) { // reaproveita significado e valor da cor mais parecida
+  for (const g of S.grupos) { let b = null, m = 2.2; for (const a of base || []) { const v = Motor.distTinta(Motor.traco(g.d), Motor.traco(a.d)); if (v < m) { m = v; b = a; } } if (b) { g.sig = b.sig; g.valor = b.valor; } }
+  if (guardada) { const l = loja.get('legenda', null); if (l) { S.branco = { ...l.branco }; S.letra = { ...l.letra }; } }
+}
+const G = id => S.grupos.find(g => g.id === id);
+function valorCel(q) {
+  if (q.letra && S.letra.modo === 'valor') return num(S.letra.valor); if (q.letra && S.letra.modo === 'fora') return null;
+  if (!q.partes.length) return num(S.branco.valor); let s = 0, tem = false; for (const p of q.partes) { const v = num(G(p.g)?.valor); if (v != null) { s += v * p.f; tem = true; } } return tem ? s : null;
+}
+function conta(i) {
+  const l = S.cel[i], r = { por: {}, branco: 0, letra: 0, soma: null, n: 0 }; let s = 0;
+  for (const q of l) { if (q.letra) r.letra++; if (!q.partes.length) r.branco++; for (const p of q.partes) r.por[p.g] = (r.por[p.g] || 0) + p.f; const v = valorCel(q); if (v != null) { s += v; r.n++; } }
+  if (r.n) r.soma = s; const mx = Math.max(0, ...S.grupos.map(g => num(g.valor) || 0), num(S.branco.valor) || 0); r.max = r.n * mx; return r;
+}
+const fundo = q => { if (!q.partes.length) return '#fff'; const [a, b] = q.partes; if (a.f >= 1) return G(a.g)?.cor || '#ccc'; return `linear-gradient(135deg,${G(a.g)?.cor || '#ccc'} 50%,${b ? G(b.g)?.cor || '#ccc' : '#fff'} 50%)`; };
+const descr = q => (q.partes.length ? q.partes.map(p => (p.f < 1 ? 'meio ' : '') + (G(p.g)?.nome || '')).join(' e ') : 'em branco') + (q.letra ? ', com letra ou risco' : '') + (duv(q) ? ', conferir: ' + duv(q) : '');
+
+function pintaLeitura() { if (!S.lido && F) leCores(); tabela(); legenda(); }
+const nomeLin = i => S.seq[i]?.txt || 'Linha ' + (i + 1);
+function tabela() {
+  const t = $('#dig'), h = el('tr', {}, el('th', { className: 'fx' }, 'Aluno'));
+  S.cab.forEach((c, j) => h.append(el('th', {}, el('input', { value: c, title: 'Título da coluna', 'aria-label': 'Título da coluna ' + (j + 1), onchange: e => { S.cab[j] = e.target.value; guarda(); } }))));
+  { S.grupos.forEach(g => h.append(el('th', { className: 'n', title: g.sig || g.nome }, el('span', { className: 'am', style: `display:inline-block;width:14px;height:14px;vertical-align:-2px;background:${g.cor}` }), ' ' + (g.sig || g.nome)))); h.append(el('th', { className: 'n' }, 'Branco'), el('th', { className: 'n' }, 'Letra'), el('th', { className: 'n' }, 'Total'), el('th', { className: 'n' }, '%')); }
+  const b = el('tbody');
+  for (let i = 0; i < S.g.nl; i++) {
+    const r = el('tr', {}, el('td', { className: 'fx', title: nomeLin(i) }, nomeLin(i)));
+    {
+      S.cel[i].forEach((q, j) => { const d = !!duv(q); r.append(el('td', { className: 'q' }, el('button', { className: d ? 'cf' : '', style: 'background:' + fundo(q), title: descr(q), 'aria-label': `${nomeLin(i)}, coluna ${S.cab[j]}: ${descr(q)}`, onclick: () => celula(i, j) }, q.letra ? el('span', { className: 'letra' }, q.txt || '•') : ''))); });
+      const c = conta(i); S.grupos.forEach(g => r.append(el('td', { className: 'n' }, fmt(c.por[g.id] || 0)))); r.append(el('td', { className: 'n' }, String(c.branco)), el('td', { className: 'n' }, String(c.letra)), el('td', { className: 'n tot' }, c.soma == null ? '–' : fmt(c.soma) + (linhaPend(i) ? ' ?' : '')), el('td', { className: 'n tot' }, c.soma == null || !c.max ? '–' : Math.round(c.soma / c.max * 100) + '%'));
+    } b.append(r);
+  } t.replaceChildren(el('thead', {}, h), b); resumo();
+}
+function resumo() {
+  const q = S.cel.flat(), d = q.filter(duv).length, m = q.filter(x => x.partes.some(p => p.f < 1)).length;
+  $('#resumo').textContent = `${S.g.nl} linhas por ${S.g.nc} colunas, ${S.grupos.length} cores, ${m} meio(s) quadrado(s). Toque em um quadrado para corrigir.`; $('#bConferir').hidden = !d; $('#bConferir').textContent = `Conferir ${d} duvidoso${d > 1 ? 's' : ''}`;
+}
+function legenda() {
+  const L = $('#leg'), n = {}; S.cel.flat().forEach(q => q.partes.forEach(p => n[p.g] = (n[p.g] || 0) + p.f)); const muda = () => { tabela(); guarda(); };
+  const campo = (o) => el('div', { className: 'v' }, el('input', { value: o.sig, placeholder: 'Significado', 'aria-label': 'Significado', onchange: e => { o.sig = e.target.value; muda(); } }), el('input', { value: o.valor, placeholder: 'Valor', inputMode: 'decimal', 'aria-label': 'Valor', onchange: e => { o.valor = e.target.value; muda(); } }));
+  const cartao = g => {
+    const j = el('select', { style: 'min-height:36px;font-size:.875rem;width:auto', 'aria-label': 'Juntar com outra cor', onchange: e => { const o = e.target.value; if (!o) return; S.cel.flat().forEach(q => { q.partes.forEach(p => { if (p.g === g.id) p.g = o; }); if (q.partes.length === 2 && q.partes[0].g === q.partes[1].g) q.partes = [{ g: o, d: q.partes[0].d, f: 1 }]; }); S.grupos = S.grupos.filter(x => x !== g); S.cel.flat().forEach(q => { if (q.duvidaCor && q.partes.every(p => p.g === o)) q.duvidaCor = ''; }); legenda(); muda(); } }, el('option', { value: '' }, 'Juntar com…'), ...S.grupos.filter(x => x !== g).map(x => el('option', { value: x.id }, x.nome)));
+    return el('div', {}, el('div', { className: 't' }, el('span', { className: 'am', style: 'background:' + g.cor }), el('input', { value: g.nome, 'aria-label': 'Nome da cor', onchange: e => { g.nome = e.target.value; muda(); } }), el('span', { className: 'c' }, fmt(n[g.id] || 0) + ' quadr.')), campo(g), el('div', { className: 'linha' }, j, el('button', { className: 'mini', onclick: () => divide(g) }, 'Separar em 2 tons')));
+  };
+  const raras = S.grupos.filter(rara), aberto = L.querySelector('details')?.open;
+  L.replaceChildren(...S.grupos.filter(g => !raras.includes(g)).map(cartao), raras.length ? el('details', { open: !!aberto, style: 'border:0;border-bottom:1px solid var(--linha2);border-radius:0' }, el('summary', {}, `Cores que aparecem pouco (${raras.length})`), el('p', { className: 'nota' }, 'Podem ser mistura de tintas. Os quadrados delas estão marcados para conferir.'), ...raras.map(cartao)) : '', el('div', {}, el('div', { className: 't' }, el('span', { className: 'am', style: 'background:#fff' }), el('strong', {}, 'Branco'), el('span', { className: 'c' }, S.cel.flat().filter(q => !q.partes.length).length + ' quadr.')), campo(S.branco)),
+    el('div', {}, el('div', { className: 't' }, el('span', { className: 'letra', style: 'font-size:1rem;padding:4px 11px' }, 'F'), el('strong', {}, 'Letra ou risco'), el('span', { className: 'c' }, S.cel.flat().filter(q => q.letra).length + ' quadr.')), campo(S.letra),
+      el('select', { 'aria-label': 'Como contar quadrados com letra', onchange: e => { S.letra.modo = e.target.value; muda(); } }, ...[['nada', 'Vale o que a cor vale'], ['valor', 'Usa o valor da letra'], ['fora', 'Fica fora da conta']].map(([v, t]) => el('option', { value: v, selected: S.letra.modo === v }, t)))));
+}
+function divide(g) {
+  const P = S.cel.flat().flatMap(q => q.partes).filter(p => p.g === g.id && p.d); if (P.length < 2) return st('Esta cor tem quadrados de menos para separar.');
+  const l = Motor.dividir(P.map(p => p.d)), med = k => { const v = P.filter((_, i) => l[i] === k); return v[0].d.map((_, c) => v.reduce((s, p) => s + p.d[c], 0) / v.length); }; if (!l.includes(1) || !l.includes(0)) return;
+  const id = 'g' + Date.now().toString(36), nomes = {}; S.grupos.filter(x => x !== g).forEach(x => nomes[x.nome.replace(/ \d+$/, '')] = 1); const novo2 = grupo(id, med(1), nomes); const a = grupo(g.id, med(0), nomes); g.d = a.d; g.cor = a.cor; g.nome = a.nome; P.forEach((p, i) => { if (l[i]) p.g = id; }); S.grupos.splice(S.grupos.indexOf(g) + 1, 0, novo2); marcaAmbiguas(); legenda(); tabela(); guarda();
+}
+
+/* ---------- corrigir um quadrado ---------- */
+const quadCel = (i, j) => { const n = S.g.nos; return [n[i][j], n[i][j + 1], n[i + 1][j + 1], n[i + 1][j]]; };
+function recorta(quad, w, h, modo, folga) { // endireita um pedaço da foto em um canvas
+  const c = el('canvas', { width: w, height: h }), x = c.getContext('2d'), o = x.createImageData(w, h), H = Motor.homografia(quad), src = modo === 'foto' ? F.cv : modo === 'pb' ? F.pb : F.hc, W = src.width, d = src._px || (src._px = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, src.height).data), f = folga || 0;
+  for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) { const p = Motor.ponto(H, (X + .5) / w * (1 + 2 * f) - f, (y + .5) / h * (1 + 2 * f) - f), px = Math.max(0, Math.min(W - 2, p[0] - .5)), py = Math.max(0, Math.min(src.height - 2, p[1] - .5)), a = px | 0, b = py | 0, u = px - a, v = py - b, q = (b * W + a) * 4, z = (y * w + X) * 4; for (let k = 0; k < 3; k++) o.data[z + k] = (d[q + k] * (1 - u) + d[q + 4 + k] * u) * (1 - v) + (d[q + W * 4 + k] * (1 - u) + d[q + W * 4 + 4 + k] * u) * v; o.data[z + 3] = 255; }
+  x.putImageData(o, 0, 0); return c;
+}
+function fita(quad, h, maxW) { const w0 = Math.hypot(quad[1][0] - quad[0][0], quad[1][1] - quad[0][1]), h0 = Math.hypot(quad[3][0] - quad[0][0], quad[3][1] - quad[0][1]) || 1, w = Math.min(maxW, Math.max(20, w0 / h0 * h)); const c = recorta(quad, Math.round(w * 2), h * 2, 'foto', .04); c.className = 'fita'; c.style.width = w + 'px'; c.style.height = h + 'px'; return c; }
+function celula(i, j) {
+  const q = S.cel[i][j], D = $('#dCel'); let f = q.partes.length ? (q.partes[0].f < 1 ? .5 : 1) : 0, a = q.partes[0]?.g || S.grupos[0]?.id, b = q.partes[1]?.g || '', le = q.letra;
+  const pinta = () => {
+    const cores = (v, set, vazio) => el('div', { className: 'esc' }, ...(vazio ? [el('button', { className: 'mini', 'aria-pressed': v === '', onclick: () => { set(''); pinta(); } }, 'Branco')] : []), ...S.grupos.map(g => el('button', { className: 'mini', 'aria-pressed': v === g.id, onclick: () => { set(g.id); pinta(); } }, el('span', { className: 'am', style: 'background:' + g.cor }), g.sig || g.nome)));
+    D.replaceChildren(el('h2', {}, `${nomeLin(i)}, coluna ${S.cab[j]}`), duv(q) ? el('div', { className: 'aviso at', style: 'margin-top:.6rem' }, 'Conferir: ' + duv(q)) : '',
+      F ? el('div', { className: 'crops' }, el('figure', {}, recorta(quadCel(i, j), 260, 260, 'foto', .25), el('figcaption', {}, 'Foto')), el('figure', {}, recorta(quadCel(i, j), 260, 260, 'hc', .25), el('figcaption', {}, 'Alto contraste'))) : el('p', { className: 'nota' }, 'A foto não foi guardada, então não há recorte para mostrar.'),
+      el('div', { className: 'pilha' }, el('div', { className: 'seg', style: 'justify-self:start' }, ...[[0, 'Vazio'], [.5, 'Meio'], [1, 'Cheio']].map(([v, t]) => el('button', { 'aria-pressed': f === v, onclick: () => { f = v; pinta(); } }, t))),
+        f ? el('div', {}, el('h3', {}, 'Cor'), cores(a, v => a = v)) : '', f === .5 ? el('div', {}, el('h3', {}, 'Outra metade'), cores(b, v => b = v, true)) : '',
+        el('label', { className: 'ck' }, el('input', { type: 'checkbox', checked: le, onchange: e => { le = e.target.checked; } }), 'Tem letra ou risco'),
+        el('div', { className: 'linha' }, el('button', { className: 'pri', onclick: () => salva(false) }, 'Salvar'), el('button', { onclick: () => salva(true) }, 'Salvar e ver o próximo duvidoso'), el('button', { onclick: () => D.close() }, 'Fechar'))));
+  };
+  const salva = prox => { const d = q.partes[0]?.d; q.partes = !f || !a ? [] : f === 1 ? [{ g: a, d: a === q.partes[0]?.g ? d : null, f: 1 }] : [{ g: a, f: .5 }].concat(b && b !== a ? [{ g: b, f: .5 }] : []); q.letra = le; q.ok = true; tabela(); legenda(); guarda(); D.close(); if (prox) proximo(); };
+  pinta(); if (!D.open) D.showModal();
+}
+function proximo() { for (let i = 0; i < S.g.nl; i++) for (let j = 0; j < S.g.nc; j++) if (duv(S.cel[i][j])) return celula(i, j); st('Tudo conferido.'); }
+
+const quadNome = i => { // faixa do nome: da borda azul até a grade, na altura da linha i
+  const a = S.g.nos[i][0], b = S.g.nos[i + 1][0], t = S.g.nos[0][0], z = S.g.nos[S.g.nl][0], L = Math.hypot(z[0] - t[0], z[1] - t[1]) || 1, u = p => Math.hypot(p[0] - t[0], p[1] - t[1]) / L, e = k => S.nomesX[0].map((v, c) => v + (S.nomesX[1][c] - v) * k); return [e(u(a)), a, b, e(u(b))];
+};
+
+/* ---------- importar a coluna de nomes ---------- */
+const limpa = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+function tabelaDe(txt) { // texto colado ou CSV: descobre o separador e respeita aspas
+  txt = txt.replace(/^\ufeff/, ''); const cab = txt.split('\n').slice(0, 10).join('\n'), n = c => cab.split(c).length, sep = n('\t') > 1 ? '\t' : n(';') > 1 && n(';') >= n(',') ? ';' : ','; const T = []; let l = [], c = '', q = false;
+  for (let i = 0; i < txt.length; i++) { const x = txt[i]; if (q) { if (x === '"') { if (txt[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += x; } else if (x === '"' && !c) q = true; else if (x === sep) { l.push(c); c = ''; } else if (x === '\n') { l.push(c); T.push(l); l = []; c = ''; } else if (x !== '\r') c += x; }
+  if (c || l.length) { l.push(c); T.push(l); } return T.map(l => l.map(c => c.replace(/\s+/g, ' ').trim()));
+}
+async function abreXlsx(buf) { // .xlsx é um zip de XML; devolve as abas com as células
+  const v = new DataView(buf), u = new Uint8Array(buf), td = new TextDecoder(); let f = buf.byteLength - 22; while (f >= 0 && v.getUint32(f, true) !== 0x06054b50) f--; if (f < 0) throw 0; const Z = {}; let p = v.getUint32(f + 16, true);
+  for (let k = v.getUint16(f + 10, true); k--;) { const m = v.getUint16(p + 10, true), t = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true); Z[td.decode(u.subarray(p + 46, p + 46 + nl))] = [m, t, v.getUint32(p + 42, true)]; p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true); }
+  const le = async n => { const z = Z[n]; if (!z) return null; const [m, t, o] = z, i = o + 30 + v.getUint16(o + 26, true) + v.getUint16(o + 28, true), b = u.subarray(i, i + t); const s = m ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : td.decode(b); return new DOMParser().parseFromString(s, 'application/xml'); };
+  const tags = (d, n) => d ? [...d.getElementsByTagNameNS('*', n)] : [], junta = e => tags(e, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join(''), ss = tags(await le('xl/sharedStrings.xml'), 'si').map(junta), rel = {}; tags(await le('xl/_rels/workbook.xml.rels'), 'Relationship').forEach(r => rel[r.getAttribute('Id')] = r.getAttribute('Target').replace(/^\/?(xl\/)?/, 'xl/')); const abas = [];
+  for (const a of tags(await le('xl/workbook.xml'), 'sheet')) { const d = await le(rel[[...a.attributes].find(x => x.localName === 'id' && x.prefix)?.value]), T = []; tags(d, 'c').forEach(c => { const [, L, n] = (c.getAttribute('r') || '').match(/^([A-Z]+)(\d+)$/) || []; if (!L) return; const j = [...L].reduce((s, x) => s * 26 + x.charCodeAt(0) - 64, 0) - 1, t = c.getAttribute('t'), w = tags(c, 'v')[0]?.textContent ?? ''; (T[n - 1] ||= [])[j] = (t === 's' ? ss[+w] || '' : t === 'inlineStr' ? junta(c) : w).replace(/\s+/g, ' ').trim(); }); if (T.length) abas.push({ nome: a.getAttribute('name'), T: Array.from(T, l => Array.from(l || [], c => c || '')) }); }
+  if (!abas.length) throw 0; return abas;
+}
+const ehNome = c => /\p{L}{2}/u.test(c) && !/\d/.test(c), ehTitulo = c => /^(nomes?|alun[oa]s?|estudantes?)\b/.test(limpa(c));
+function palpite(T) { // qual coluna tem os nomes e em que linha começam
+  const nc = Math.max(0, ...T.map(l => l.length)); let col = -1, ini = 0; for (let i = 0; i < Math.min(15, T.length) && col < 0; i++) { const j = T[i].findIndex(ehTitulo); if (j >= 0 && T[i + 1]) { col = j; ini = i + 1; } }
+  if (col < 0) { let m = -1; for (let j = 0; j < nc; j++) { const v = T.map(l => l[j] || ''), p = new Set(v.filter(c => ehNome(c) && c.length > 3)).size + v.filter(c => ehNome(c) && c.includes(' ')).length; if (p > m) { m = p; col = j; } } } return { col: Math.max(0, col), ini, nc };
+}
+const letra = j => (j > 25 ? String.fromCharCode(64 + (j / 26 | 0)) : '') + String.fromCharCode(65 + j % 26);
+function importa(texto) {
+  const D = $('#dImp'); let abas = [], aba = 0, P = { col: 0, ini: 0, nc: 0 };
+  const ta = el('textarea', { rows: 7, value: texto || '', placeholder: 'Cole aqui a coluna de nomes, copiada da planilha' }), arq = el('input', { type: 'file', accept: '.csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', hidden: true }), msg = el('div', { className: 'aviso at', role: 'status' }), op = el('div', { className: 'pilha' }), ok = el('button', { className: 'pri' }, 'Usar estes nomes');
+  const nomes = () => (abas[aba]?.T || []).slice(P.ini).map(l => l[P.col] || '').filter(c => /\p{L}/u.test(c));
+  const pinta = () => { const T = abas[aba]?.T; op.replaceChildren(); ok.disabled = !T; if (!T) return; const n = nomes(), ex = j => T.slice(P.ini).map(l => l[j]).find(Boolean) || 'vazia'; ok.disabled = !n.length;
+    if (abas.length > 1) op.append(el('label', {}, 'Aba', el('select', { onchange: e => { aba = +e.target.value; P = palpite(abas[aba].T); pinta(); } }, ...abas.map((a, i) => el('option', { value: i, selected: i === aba }, a.nome)))));
+    if (P.nc > 1) op.append(el('label', {}, 'Coluna dos nomes', el('select', { onchange: e => { P.col = +e.target.value; pinta(); } }, ...Array.from({ length: P.nc }, (_, j) => el('option', { value: j, selected: j === P.col }, `${letra(j)}: ${(P.ini && T[P.ini - 1][j]) || ex(j)}`.slice(0, 60))))));
+    op.append(el('label', { style: 'max-width:12rem' }, 'Primeiro aluno na linha', el('input', { type: 'number', min: 1, max: T.length, value: P.ini + 1, inputMode: 'numeric', onchange: e => { P.ini = Math.max(0, Math.min(T.length - 1, (+e.target.value || 1) - 1)); pinta(); } })), el('p', { className: 'nota' }, n.length ? `${n.length} nomes: ${n.slice(0, 3).join(', ')}${n.length > 3 ? '… até ' + n.at(-1) : ''}. A folha tem ${S.g.nl} linhas.` : 'Nenhum nome nesta coluna.')); };
+  const texto2 = t => { msg.textContent = ''; const T = tabelaDe(t); aba = 0; abas = T.some(l => l.some(Boolean)) ? [{ nome: '', T }] : []; if (abas.length) P = palpite(T); pinta(); };
+  ta.oninput = () => texto2(ta.value);
+  arq.onchange = async () => { const f = arq.files[0]; arq.value = ''; if (!f) return; ta.value = ''; try { const b = await f.arrayBuffer(); if (new Uint8Array(b)[0] === 0x50 && new Uint8Array(b)[1] === 0x4b) { if (!window.DecompressionStream) throw 0; abas = await abreXlsx(b); const nt = abas.map(a => { const p = palpite(a.T); return a.T.slice(p.ini).filter(l => ehNome(l[p.col] || '')).length + (p.ini ? 1000 : 0); }); aba = nt.indexOf(Math.max(...nt)); P = palpite(abas[aba].T); msg.textContent = ''; pinta(); } else { if (new Uint8Array(b).subarray(0, 4000).includes(0)) throw 0; let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { t = new TextDecoder('windows-1252').decode(b); } texto2(t); } } catch { abas = []; pinta(); msg.textContent = 'Não consegui abrir este arquivo. Salve como CSV ou copie a coluna e cole acima.'; } };
+  ok.onclick = () => { S.seq = nomes().map((txt, k) => ({ txt, k })); S.total = S.seq.length; S.fora = []; D.close(); pintaNomes(); guarda(); };
+  D.replaceChildren(el('h2', {}, 'Importar nomes'), el('div', { className: 'pilha', style: 'margin-top:.8rem' }, ta, el('div', { className: 'linha' }, el('button', { onclick: () => arq.click() }, 'Abrir arquivo'), el('span', { className: 'nota' }, 'CSV ou Excel (.xlsx)')), arq, msg, op, el('div', { className: 'linha' }, ok, el('button', { onclick: () => D.close() }, 'Cancelar')))); texto2(ta.value); D.showModal();
+}
+
+/* ---------- ligar nomes às linhas, arrastando ---------- */
+const apara = q => { while (q.length && !q.at(-1)) q.pop(); return q; };
+const muda = (q, de, para) => { q = q.slice(); while (q.length <= Math.max(de, para)) q.push(null); const [x] = q.splice(de, 1); q.splice(para, 0, x); return apara(q); };
+let desfaz = null, puxa = null;
+function altera(f) { desfaz = JSON.stringify([S.seq, S.fora]); f(); apara(S.seq); pintaNomes(); guarda(); }
+function pintaNomes() {
+  const L = $('#listaN'), comFoto = F && $('#temNomes').checked, n = Math.max(S.g.nl, S.seq.length), chave = [S.id, S.g.nl, n, comFoto, JSON.stringify(comFoto && [S.nomesX, S.g.nos])].join(); $('#bDesfaz').disabled = !desfaz;
+  if (L.dataset.k !== chave) { // os recortes só são refeitos quando a grade muda
+    L.dataset.k = chave; L.replaceChildren(...Array.from({ length: n }, (_, i) => { const na = i < S.g.nl, f = na && comFoto ? fita(quadNome(i), 40, 300) : null; return el('li', { className: 'ln' + (na ? '' : ' sobra') }, el('span', { className: 'num' }, na ? String(i + 1) : '+'), el('div', { className: 'rec' }, f || (na ? 'Linha ' + (i + 1) : 'Sem linha na folha')), el('div', { className: 'vaga' }), el('div', { className: 'acoes' })); }));
+  }
+  fichas(S.seq);
+  const us = S.seq.slice(0, S.g.nl).filter(Boolean).length, so = S.seq.slice(S.g.nl).filter(Boolean).length, a = $('#avNomes'), va = S.g.nl - us;
+  a.className = 'aviso' + (S.total && (so || va) ? ' at' : ''); a.textContent = !S.seq.length && !S.fora.length ? 'Importe os nomes para começar.' : so ? `${so} nome${so > 1 ? 's sobraram' : ' sobrou'} depois da última linha. Veja quem não está na folha e tire da lista.` : va ? `${us} de ${S.g.nl} linhas com nome. Se faltar um aluno no meio, use Pular nessa linha.` : `As ${S.g.nl} linhas têm nome. Role a lista e veja se cada um bate com a foto.`;
+  $('#foraBox').hidden = !S.fora.length; $('#fora').replaceChildren(...S.fora.map((x, i) => el('li', {}, el('span', {}, x.txt), el('button', { className: 'mini', onclick: () => altera(() => { S.fora.splice(i, 1); let p = S.seq.findIndex(y => y && x.k != null && y.k > x.k); if (p < 0) p = S.seq.length; if (S.seq[p - 1] === null) S.seq[p - 1] = x; else S.seq.splice(p, 0, x); }) }, 'Pôr de volta'))));
+}
+function fichas(q, alvoI = -1) { $$('#listaN>li').forEach((li, i) => { const x = q[i], v = li.children[2], a = li.children[3]; li.classList.toggle('alvo', i === alvoI);
+  if (v._x !== x || !v.firstChild || v._i !== i) { v._x = x; v._i = i; v.replaceChildren(x ? el('div', { className: 'ficha' }, el('button', { className: 'pega', 'aria-label': `Mover ${x.txt}. Use as setas para cima e para baixo.` }, '⠿'), el('span', { className: 'txt' }, x.txt)) : el('span', { className: 'vazia' }, i < S.g.nl ? 'sem nome' : ''));
+    a.replaceChildren(...(i < S.g.nl && x ? [el('button', { className: 'mini', title: 'Deixa esta linha sem nome e desce os outros', 'aria-label': `Pular a linha ${i + 1}`, onclick: () => altera(() => S.seq.splice(i, 0, null)) }, 'Pular')] : []), x ? el('button', { className: 'mini', title: 'Este nome não está na folha; os outros sobem', 'aria-label': `Tirar ${x.txt}`, onclick: () => altera(() => { S.fora.push(x); S.seq.splice(i, 1); }) }, 'Tirar') : i < q.length ? el('button', { className: 'mini', 'aria-label': `Subir os nomes para a linha ${i + 1}`, onclick: () => altera(() => S.seq.splice(i, 1)) }, 'Subir') : el('button', { className: 'mini', 'aria-label': `Escrever nome na linha ${i + 1}`, onclick: () => edita(i) }, 'Escrever')); } }); }
+function edita(i) { const v = $$('#listaN .vaga')[i], x = S.seq[i], c = el('input', { value: x?.txt || '', 'aria-label': 'Nome da linha ' + (i + 1), onkeydown: e => { if (e.key === 'Enter') c.blur(); if (e.key === 'Escape') { c.value = x?.txt || ''; c.blur(); } }, onblur: () => { const t = c.value.trim(); v._i = -1; if (t && t !== x?.txt) altera(() => { while (S.seq.length <= i) S.seq.push(null); S.seq[i] = { txt: t, k: x?.k }; }); else fichas(S.seq); } }); v.replaceChildren(c); c.focus(); }
+const linhaEm = y => { const l = $$('#listaN>li'); for (let i = 0; i < l.length; i++) if (y < l[i].getBoundingClientRect().bottom) return i; return l.length - 1; };
+function arrasta(ev) { // só a alça captura o dedo; no resto da linha, a tela rola normalmente
+  const f = ev.target.closest('.ficha'); if (!f || ev.button || (ev.pointerType !== 'mouse' && !ev.target.closest('.pega'))) return; const L = $('#listaN'), de = $$('#listaN>li').indexOf(f.closest('li')), y0 = ev.clientY, x0 = ev.clientX; if (ev.pointerType === 'mouse') ev.preventDefault();
+  puxa = { de, para: de, y: y0, x: x0, anda: false }; L.setPointerCapture(ev.pointerId); let raf = 0; // o nome já aparece na linha de destino, então nada cobre o recorte da foto
+  const poe = () => { const p = linhaEm(puxa.y); if (p !== puxa.para) { puxa.para = p; fichas(muda(S.seq, de, p), p); } };
+  const rola = () => { const b = 90, h = innerHeight - 70, v = puxa.y < b ? puxa.y - b : puxa.y > h - b ? puxa.y - h + b : 0; if (v) { scrollBy(0, v * .16); poe(); } raf = requestAnimationFrame(rola); };
+  const move = e => { puxa.y = e.clientY; puxa.x = e.clientX; if (!puxa.anda) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return; puxa.anda = true; document.body.classList.add('puxando'); fichas(S.seq, de); raf = requestAnimationFrame(rola); } poe(); };
+  const fim = e => { L.removeEventListener('pointermove', move); L.removeEventListener('pointerup', fim); L.removeEventListener('pointercancel', fim); cancelAnimationFrame(raf); document.body.classList.remove('puxando'); const { anda, para } = puxa; puxa = null; if (!anda) { if (e.type === 'pointerup' && ev.target.closest('.txt')) edita(de); return; } fichas(S.seq); if (e.type === 'pointerup' && para !== de) altera(() => { S.seq = muda(S.seq, de, para); }); };
+  L.addEventListener('pointermove', move); L.addEventListener('pointerup', fim); L.addEventListener('pointercancel', fim);
+}
+$('#listaN').addEventListener('pointerdown', arrasta);
+$('#listaN').addEventListener('click', e => { if (e.target.closest('.txt') && e.pointerType && e.pointerType !== 'mouse') edita($$('#listaN>li').indexOf(e.target.closest('li'))); });
+$('#listaN').addEventListener('keydown', e => { if (!e.target.closest('.pega') || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const i = $$('#listaN>li').indexOf(e.target.closest('li')), p = i + (e.key === 'ArrowUp' ? -1 : 1); if (p < 0 || p >= $$('#listaN>li').length) return; altera(() => { S.seq = muda(S.seq, i, p); }); $$('#listaN>li')[p].querySelector('.pega')?.focus(); });
+
+/* ---------- planilha ---------- */
+const R2 = v => Math.round(v * 100) / 100;
+function colunas() { // [{ tit, set, v(i) }] que vão para o CSV
+  if (S.metrica === 'cont') { const c = (o, pad, v) => ({ tit: (o.tit ?? pad).trim(), set: t => o.tit = t, nome: o.nome || 'Branco', cor: o.cor || '#fff', v }); return [...S.grupos.map(g => c(g, rara(g) ? '' : g.sig || g.nome, i => R2(conta(i).por[g.id] || 0))), c(S.branco, '', i => conta(i).branco)]; }
+  const v = i => { const c = conta(i); return c.soma == null ? null : S.metrica === 'soma' ? R2(c.soma) : !c.max ? null : S.metrica === 'pct' ? R2(c.soma / c.max * 100) : R2(c.soma / c.max * (num($('#escala').value) ?? 10)); }; return [{ tit: (S.coluna || '').trim(), set: t => S.coluna = t, v }];
+}
+const vao = () => S.metrica === 'cont' ? colunas().filter(c => c.tit) : colunas(); // na contagem, cor sem título não vai
+function linhasCSV() { const C = vao(); return Array.from({ length: S.g.nl }, (_, i) => { const nome = S.seq[i]?.txt || '', p = linhaPend(i), v = C.map(c => p ? null : c.v(i)); return { i, nome, v, falta: p ? 'conferir' : !nome ? 'sem nome' : v.length && v.every(x => x == null) ? 'sem valor' : '' }; }); }
+const pend = () => S.cel.flat().filter(duv).length;
+function pintaPlanilha() {
+  if (!S.metrica) S.metrica = [...S.grupos, S.branco].some(g => num(g.valor)) ? 'soma' : 'cont'; $('#metrica').value = S.metrica; $('#lEscala').hidden = S.metrica !== 'nota'; const cont = S.metrica === 'cont', C = vao(), L = linhasCSV(), t = el('tbody');
+  for (const { i, nome, v, falta } of L) t.append(el('tr', {}, el('td', { className: 'fx' }, nome || 'Linha ' + (i + 1)), ...v.map(x => el('td', { className: 'n', style: 'font-weight:700' }, x == null ? '–' : fmt(x))), el('td', {}, falta ? el('button', { className: 'mini co', onclick: () => vai(falta === 'sem nome' ? 'alunos' : 'leitura') }, falta) : '')));
+  $('#tEnvio').replaceChildren(el('thead', {}, el('tr', {}, el('th', { className: 'fx' }, 'Aluno'), ...C.map(c => el('th', {}, c.tit || 'Valor')), el('th', {}, ''))), t);
+  const n = f => L.filter(l => l.falta === f).length, av = [], frase = (q, um, mais) => q && av.push(q === 1 ? um : q + mais), so = S.seq.slice(S.g.nl).filter(Boolean).length;
+  frase(n('conferir'), '1 linha fica de fora até você conferir.', ' linhas ficam de fora até você conferir.'); if (!S.seq.some(Boolean)) av.push('Importe os nomes na etapa Alunos.'); else frase(n('sem nome'), '1 linha sem nome fica de fora.', ' linhas sem nome ficam de fora.');
+  if (so) av.push('Sobraram nomes depois da última linha. Confira em Alunos se cada um está na linha certa.'); if (!cont && n('sem valor')) av.push('Escreva na legenda quanto vale cada cor, ou escolha a contagem de cada cor.');
+  const a = $('#avEnvio'); a.className = 'aviso at'; a.textContent = av.join(' ');
+  $('#turma').value = S.turma || ''; $('#turmas').replaceChildren(...loja.get('turmasUsadas', []).map(x => el('option', { value: x })));
+  $('#destinos').replaceChildren(cont ? el('p', { className: 'nota' }, 'Meio quadrado conta 0,5. Escreva os títulos iguais aos da planilha. Deixe vazio para não levar a cor.') : '', ...colunas().map(c => { const x = el('input', { value: c.tit, placeholder: cont ? 'Não levar' : 'Tarefas 4º bimestre', onchange: e => { c.set(e.target.value); pintaPlanilha(); guarda(); } }); return el('label', {}, cont ? el('span', { className: 'linha', style: 'gap:.4rem' }, el('span', { className: 'am', style: `width:18px;height:18px;background:${c.cor}` }), c.nome) : 'Título da coluna na planilha', x); }));
+}
+function csv() { // vírgula separa, aspas em tudo: assim 7,5 não vira duas colunas
+  const C = vao().map(c => c.tit), L = linhasCSV().filter(l => !l.falta), q = v => `"${seguro(String(v ?? '')).replace(/\s+/g, ' ').replace(/"/g, '""')}"`;
+  if (!C.length || C.some(c => !c)) { aviso('Escreva o título da coluna, igual ao da planilha.'); return null; }
+  if (new Set(C.map(limpaTit)).size < C.length) { aviso('Há duas colunas com o mesmo título. Mude um deles.'); return null; }
+  if (!L.length) { aviso('Ainda não há linha pronta. ' + $('#avEnvio').textContent); return null; }
+  const tu = (S.turma || '').trim(); if (tu) loja.set('turmasUsadas', [tu, ...loja.get('turmasUsadas', []).filter(x => x !== tu)].slice(0, 30));
+  return { nome: ([tu, C.length > 1 ? 'contagem' : C[0]].filter(Boolean).join(' - ').normalize('NFD').replace(/[^\w -]/g, '').slice(0, 80) || 'lista') + '.csv', n: L.length, txt: [['Turma', 'Aluno', ...C], ...L.map(l => [tu, l.nome, ...l.v.map(fmt)])].map(r => r.map(q).join(',')).join('\r\n') + '\r\n' };
+}
+const limpaTit = s => s.toLowerCase().replace(/\s+/g, ' ');
+const pronto = c => { const f = S.g.nl - c.n; return `${c.n} aluno${c.n > 1 ? 's' : ''} no CSV` + (f ? `, ${f} linha${f > 1 ? 's' : ''} de fora.` : '.'); };
+const arqCSV = c => new File([c.txt], c.nome, { type: 'text/csv' }), podeEnviar = (() => { try { return !!navigator.canShare?.({ files: [new File(['a'], 'a.csv', { type: 'text/csv' })] }); } catch { return false; } })();
+async function compartilha() { const c = csv(); if (!c) return; try { await navigator.share({ files: [arqCSV(c)] }); st(pronto(c)); } catch (e) { if (e.name !== 'AbortError') { baixa(c.nome, c.txt, 'text/csv'); st(pronto(c)); } } }
+const pedido = c => `${PEDIDO}\n\nDados (CSV):\n\n${c.txt.trim()}`;
+async function copia(txt, html, msg) {
+  try { if (html && window.ClipboardItem && navigator.clipboard?.write) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([txt], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]); else if (navigator.clipboard && isSecureContext) await navigator.clipboard.writeText(txt); else throw 0; }
+  catch { let ok = false; const f = e => { e.preventDefault(); e.clipboardData.setData('text/plain', txt); if (html) e.clipboardData.setData('text/html', html); ok = true; }; document.addEventListener('copy', f); const a = el('textarea', { value: txt, style: 'position:fixed;top:0;opacity:0' }); document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); document.removeEventListener('copy', f); if (!ok) return st('O navegador bloqueou a cópia. Use Baixar CSV.'); } st(msg);
+}
+function colunaTxt() { // na ordem da tabela importada; sem ela, na ordem da folha
+  const L = linhasCSV(), linha = l => l && l.falta !== 'conferir' ? l.v.map(fmt).join('\t') : ''; if (!S.total) return L.map(linha).join('\n'); const por = {}; L.forEach(l => { const k = S.seq[l.i]?.k; if (k != null) por[k] = l; }); return Array.from({ length: S.total }, (_, k) => linha(por[k])).join('\n');
+}
+const seguro = s => /^[=+\-@\t]/.test(s) ? "'" + s : s;
+function tabelaCompleta() {
+  const cab = ['Aluno', ...S.cab, ...[...S.grupos.map(g => g.sig || g.nome), S.branco.sig || 'Branco', S.letra.sig || 'Letra', 'Total', '%']], L = [];
+  for (let i = 0; i < S.g.nl; i++) { const r = [[nomeLin(i)]]; { S.cel[i].forEach(q => r.push([q.partes.map(p => (p.f < 1 ? 'meio ' : '') + (G(p.g)?.sig || G(p.g)?.nome)).join(' + ') + (q.letra ? ' (letra)' : '') + (duv(q) ? ' (conferir)' : ''), q.partes[0] && G(q.partes[0].g)?.cor])); const c = conta(i); S.grupos.forEach(g => r.push([fmt(c.por[g.id] || 0)])); r.push([c.branco], [c.letra], [linhaPend(i) ? 'conferir' : c.soma == null ? '' : fmt(c.soma)], [linhaPend(i) || c.soma == null || !c.max ? '' : fmt(c.soma / c.max * 100)]); } L.push(r); } return { cab, L };
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function baixa(nome, txt, tipo) { const u = URL.createObjectURL(new Blob([txt], { type: tipo })), a = el('a', { href: u, download: nome }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+/* ---------- índice local (IndexedDB) ---------- */
+const banco = () => new Promise((ok, no) => { const r = indexedDB.open('leitor-de-listas', 1); r.onupgradeneeded = () => r.result.createObjectStore('leituras', { keyPath: 'id' }).createIndex('data', 'data'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function bd(modo, f) { const b = await banco(); return new Promise((ok, no) => { const t = b.transaction('leituras', modo), r = f(t.objectStore('leituras')); t.oncomplete = () => { b.close(); ok(r?.result); }; t.onerror = () => { b.close(); no(t.error); }; }); }
+let tg = 0; function guarda() { clearTimeout(tg); tg = setTimeout(async () => { if (!S) return; const o = JSON.parse(JSON.stringify(S)); o.busca = limpa([S.titulo, ...S.seq.map(n => n?.txt), S.turma, ...S.cab, ...S.grupos.map(g => g.sig)].join(' ')) + ' ' + S.titulo.toLowerCase(); try { await bd('readwrite', s => s.put(o)); } catch { st('Não consegui guardar no arquivo deste aparelho.'); } }, 400); }
+async function arquivo() {
+  const D = $('#dArq'), L = el('div'), tit = el('input', { value: S?.titulo || '', placeholder: 'Tarefas SP, 1ºB, 4º bimestre', oninput: e => { S.titulo = e.target.value; guarda(); } }); let t = []; try { t = (await bd('readonly', s => s.getAll())).filter(x => x.seq).sort((a, b) => b.data.localeCompare(a.data)); } catch { }
+  const lista = q => { const k = limpa(q); L.replaceChildren(...t.filter(x => !k || x.busca?.includes(k) || x.titulo.toLowerCase().includes(q.toLowerCase())).map(x => el('div', { className: 'item' }, el('div', {}, el('strong', {}, x.titulo || [x.turma, x.coluna].filter(Boolean).join(', ') || 'Sem título'), el('div', { className: 'nota' }, new Date(x.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))), el('button', { className: 'mini', onclick: () => { clearTimeout(tg); S = x; S.so = true; F = null; desfaz = null; D.close(); vai('leitura'); } }, 'Abrir'), el('button', { className: 'mini perigo', onclick: async e => { if (e.target.dataset.c) { await bd('readwrite', s => s.delete(x.id)); t = t.filter(y => y !== x); if (S?.id === x.id) { clearTimeout(tg); S = null; F = null; vai('foto'); } lista(q); } else { e.target.dataset.c = 1; e.target.textContent = 'Apagar mesmo?'; } } }, 'Apagar')))); if (!L.children.length) L.append(el('p', { className: 'nota' }, t.length ? 'Nada encontrado.' : 'As leituras aparecem aqui depois da primeira foto.')); };
+  D.replaceChildren(el('h2', {}, 'Arquivo'), el('p', { className: 'nota' }, 'As leituras ficam neste navegador. A foto não é guardada.' + (/iPhone|iPad/.test(navigator.userAgent) ? ' O iPhone pode apagar esses dados depois de alguns dias sem uso, então gere o CSV no mesmo dia.' : '')), el('div', { className: 'pilha' }, S ? el('label', {}, 'Título da leitura aberta', tit) : '', el('input', { type: 'search', placeholder: 'Buscar por turma, aluno ou texto', 'aria-label': 'Buscar', oninput: e => lista(e.target.value) }), L, el('div', { className: 'linha' }, el('button', { onclick: () => baixa('leituras.json', JSON.stringify(t), 'application/json') }, 'Exportar tudo'), el('button', { className: 'perigo', onclick: async e => { if (!e.target.dataset.c) { e.target.dataset.c = 1; e.target.textContent = 'Apagar tudo mesmo?'; return; } clearTimeout(tg); await bd('readwrite', s => s.clear()); t = []; S = null; F = null; lista(''); vai('foto'); } }, 'Apagar tudo'), el('button', { onclick: () => D.close() }, 'Fechar')))); lista(''); D.showModal();
+}
+
+/* ---------- exemplo fictício ---------- */
+function exemplo() {
+  const W = 1500, H = 1500, c = el('canvas', { width: W, height: H }), x = c.getContext('2d'); let sem = 7; const R = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+  const lg = x.createLinearGradient(0, 0, W, H); lg.addColorStop(0, '#f4f1ea'); lg.addColorStop(1, '#cfccc6'); x.fillStyle = lg; x.fillRect(0, 0, W, H);
+  const nl = 14, nc = 12, X0 = 520, Y0 = 210, cw = 72, ch = 82, N = ['Ana Beatriz Lima', 'Bruno Carvalho', 'Caio Menezes', 'Daniela Rocha', 'Eduardo Pires', 'Fernanda Alves', 'Gabriel Teixeira', 'Helena Duarte', 'Igor Nogueira', 'Júlia Barros', 'Kauã Ribeiro', 'Larissa Moura', 'Miguel Farias', 'Natália Campos'];
+  x.save(); x.rotate(.012); x.strokeStyle = '#7d9fd0'; x.lineWidth = 2; for (let y = Y0; y <= Y0 + nl * ch; y += ch) { x.beginPath(); x.moveTo(60, y); x.lineTo(1440, y); x.stroke(); } x.fillStyle = '#1f3f8f'; x.font = 'italic 34px "Segoe Print","Bradley Hand",cursive'; N.forEach((n, i) => x.fillText(n, 90, Y0 + i * ch + 56)); x.font = 'bold 40px "Segoe Print","Bradley Hand",cursive'; x.fillText('Tarefas 9ºZ', 90, 120); x.font = '26px sans-serif'; for (let j = 0; j < nc; j++) x.fillText(j + 1, X0 + j * cw + 24, Y0 - 16);
+  const hach = (i, j, cor, a, passo, clip) => { x.save(); const X = X0 + j * cw, Y = Y0 + i * ch; x.beginPath(); if (clip) { x.moveTo(X + 4, Y + 4); x.lineTo(X + cw - 4, Y + 4); x.lineTo(X + 4, Y + ch - 4); } else x.rect(X + 4, Y + 4, cw - 8, ch - 8); x.clip(); x.strokeStyle = cor; x.globalAlpha = a; x.lineWidth = 6; for (let k = -ch; k < cw + ch; k += passo) { x.beginPath(); x.moveTo(X + k + R() * 3, Y + ch); x.lineTo(X + k + ch * .8 + R() * 3, Y); x.stroke(); } x.restore(); };
+  for (let i = 0; i < nl; i++) for (let j = 0; j < nc; j++) { const r = R(); if (r < .5) hach(i, j, '#1b3fb0', .85, 6); else if (r < .58) hach(i, j, '#1b3fb0', .28, 6); else if (r < .7) hach(i, j, '#d01c2a', .88, 6); else if (r < .8) hach(i, j, '#c4326f', .85, 6); else if (r < .9) hach(i, j, '#1b3fb0', .85, 6, true); }
+  x.strokeStyle = '#33475f'; x.lineWidth = 2.5; for (let j = 0; j <= nc; j++) { x.beginPath(); x.moveTo(X0 + j * cw, Y0 - 50); x.lineTo(X0 + j * cw, Y0 + nl * ch); x.stroke(); } x.restore(); carrega(c, W, H, 'Exemplo fictício').then(() => { S.seq = N.map((txt, k) => ({ txt, k })); S.total = N.length; });
+}
+
+/* ---------- ligações ---------- */
+function aviso(t) { const D = $('#dCel'); D.replaceChildren(el('p', { style: 'margin:0 0 1rem' }, t), el('button', { className: 'pri', onclick: () => D.close() }, 'Entendi')); if (!D.open) D.showModal(); }
+$$('.passos button').forEach(b => b.onclick = () => vai(b.dataset.p)); $('#bVoltar').onclick = () => vai(PASSOS[Math.max(0, PASSOS.indexOf(passo) - (S?.so && passo === 'leitura' ? 2 : 1))]); $('#bIr').onclick = async () => { if (passo === 'grade' && !S.lido ) await espera('Identificando as cores…', leCores); vai(PASSOS[PASSOS.indexOf(passo) + 1]); };
+$('#bEscolher').onclick = () => $('#arq').click(); $('#bCamera').onclick = () => $('#cam').click(); $('#bExemplo').onclick = exemplo; for (const i of ['#arq', '#cam']) $(i).onchange = e => { abre(e.target.files[0]); e.target.value = ''; };
+for (const t of ['dragover', 'dragleave', 'drop']) document.addEventListener(t, e => { e.preventDefault(); $('#solta').classList.toggle('sobre', t === 'dragover'); if (t === 'drop' && passo === 'foto') abre(e.dataTransfer.files[0]); });
+document.addEventListener('paste', e => { if (passo !== 'foto') return; const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (f) abre(f); });
+$$('#vista button').forEach(b => b.onclick = () => { vista = b.dataset.v; $$('#vista button').forEach(x => x.setAttribute('aria-pressed', x === b)); desenha(); }); $('#ganho').onchange = () => { if (F) espera('Ajustando o contraste…', () => { realce(); if (vista === 'foto') $('#vista [data-v=hc]').click(); else desenha(); }); };
+$('#zMais').onclick = () => { zoom = Math.min(5, zoom * 1.4); desenha(); }; $('#zMenos').onclick = () => { zoom = Math.max(1, zoom / 1.4); desenha(); };
+for (const i of ['#nl', '#nc']) $(i).onchange = () => { calculaGrade(false); desenha(); }; $('#bAuto').onclick = async () => { await espera('Contando linhas e colunas…', () => calculaGrade(true)); desenha(); }; $('#bCantos').onclick = async () => { await espera('Procurando os cantos…', () => { cantosAuto(); calculaGrade(true); }); desenha(); }; $('#temNomes').onchange = desenha; $('#sens').onchange = () => { S.lido = false; };
+$('#bConferir').onclick = proximo; $('#corte').onchange = () => { agrupa(S.grupos.slice()); legenda(); tabela(); guarda(); }; $('#bLegSalva').onclick = () => { loja.set('legenda', { grupos: S.grupos.map(({ d, sig, valor }) => ({ d, sig, valor })), branco: S.branco, letra: S.letra }); st('Legenda guardada. As próximas fotos já vêm com ela.'); }; $('#bLegUsa').onclick = () => { const l = loja.get('legenda', null); if (!l) return st('Nenhuma legenda guardada ainda.'); herda(l.grupos, true); legenda(); tabela(); guarda(); };
+$('#bImporta').onclick = () => importa(); $('#bDesfaz').onclick = () => { if (!desfaz) return; const [a, b] = JSON.parse(desfaz); desfaz = null; S.seq = a; S.fora = b; pintaNomes(); guarda(); }; $('#metrica').onchange = e => { S.metrica = e.target.value; pintaPlanilha(); guarda(); }; $('#escala').onchange = pintaPlanilha;
+$('#bCopiaCol').onclick = () => copia(colunaTxt(), null, 'Coluna copiada. Cole na primeira célula da planilha.'); $('#bCopiaTab').onclick = () => { const { cab, L } = tabelaCompleta(), h = `<table><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${L.map(r => `<tr>${r.map(([v, c]) => `<td${c ? ` style="background-color:${c}"` : ''}>${esc(seguro(String(v)))}</td>`).join('')}</tr>`).join('')}</table>`; copia([cab, ...L.map(r => r.map(c => seguro(String(c[0]))))].map(r => r.join('\t')).join('\n'), h, 'Tabela copiada.'); };
+$('#bCSV').onclick = () => { const { cab, L } = tabelaCompleta(), q = v => `"${seguro(String(v)).replace(/"/g, '""')}"`; baixa((S.titulo || 'leitura').replace(/[^\wÀ-ú ]/g, '') + '.csv', '\ufeff' + [cab.map(q), ...L.map(r => r.map(c => q(c[0])))].map(r => r.join(';')).join('\r\n'), 'text/csv'); };
+$('#turma').onchange = e => { S.turma = e.target.value; guarda(); }; $('#bEnvia').onclick = compartilha; $('#bEnvia').hidden = !podeEnviar; $('#bBaixa').className = podeEnviar && matchMedia('(pointer: coarse)').matches ? '' : 'pri'; $('#bEnvia').className = $('#bBaixa').className ? '' : 'pri';
+$('#bBaixa').onclick = () => { const c = csv(); if (c) { baixa(c.nome, c.txt, 'text/csv'); st(pronto(c)); } }; $('#bPedido').onclick = () => { const c = csv(); if (c) copia(pedido(c), null, 'Pedido copiado. Cole no Gemini.'); };
+$('#bArq').onclick = arquivo; addEventListener('resize', () => passo === 'grade' && desenha());
+vai('foto'); if (matchMedia('(pointer: coarse)').matches) $('#solta strong').textContent = 'Foto da lista';
+</script></body></html>
