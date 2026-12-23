@@ -76,7 +76,7 @@ dialog::backdrop{background:#0d1c3080}
 .crops figure{margin:0}.crops figcaption{font-size:.82rem;color:var(--suave)}
 .esc{display:flex;flex-wrap:wrap;gap:.4rem}.esc button[aria-pressed=true]{outline:3px solid var(--tinta);outline-offset:1px}
 .esc .am{width:22px;height:22px;display:inline-block;vertical-align:middle;margin-right:.4rem}
-.barra{position:fixed;inset:auto 0 0 0;background:#fffffff2;border-top:1px solid var(--linha);padding:.65rem 1.25rem calc(.65rem + env(safe-area-inset-bottom));display:flex;gap:.7rem;justify-content:flex-end;align-items:center;z-index:10}
+.barra{position:fixed;inset:auto 0 0 0;background:#fff;border-top:1px solid var(--linha);padding:.65rem 1.25rem calc(.65rem + env(safe-area-inset-bottom));display:flex;gap:.7rem;justify-content:flex-end;align-items:center;z-index:10}
 .barra .st{margin-right:auto;font-size:.9rem;color:var(--suave)}
 .fita{display:block;height:34px;max-width:260px;border-radius:4px}
 .co{color:var(--alerta);font-weight:650}.nao{color:var(--erro);font-weight:650}
@@ -119,11 +119,15 @@ details[open]>*+*{margin-top:.6rem}
 #fora{margin-top:.5rem}#fora li{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.4rem .8rem;border-bottom:1px solid var(--linha2)}
 #tEnvio .fx{position:sticky;left:0;background:#fff;z-index:1;max-width:46vw;overflow:hidden;text-overflow:ellipsis}#tEnvio thead .fx{z-index:3;background:#f1f5fa}
 @media(max-width:760px){.ln{grid-template-columns:1.5rem minmax(0,1fr) auto;padding:.5rem .6rem;gap:.3rem .5rem}.ln .rec{grid-column:2/-1}.ln .vaga{grid-column:1/3}.ln .num{align-self:start;padding-top:.5rem}}
+#tEnvio{width:100%}#tEnvio td.n,#tEnvio th[data-c]{text-align:right}#tEnvio td.n{font-weight:700;cursor:pointer;min-width:4rem;height:36px;user-select:none;-webkit-user-select:none}
+#tEnvio th[data-c]{padding:0}#tEnvio th button{width:100%;border:0;background:none;border-radius:0;min-height:44px;padding:.25rem .5rem;font-size:.82rem;display:flex;gap:.4rem;align-items:center;justify-content:flex-end}#tEnvio th .am{width:14px;height:14px;border-radius:3px}
+#tEnvio td:first-child{width:1%}#tEnvio .sel{background:#dbeafe;box-shadow:inset 2px 0 #1769e0,inset -2px 0 #1769e0}#tEnvio tr:last-child .sel{box-shadow:inset 2px 0 #1769e0,inset -2px 0 #1769e0,inset 0 -2px #1769e0}#tEnvio thead .sel button{color:#0d47a1;font-weight:700}
+#tEnvio .extra td{background:#f6f7f9;color:var(--suave);cursor:default}
 </style></head><body>
 <header class="topo"><h1>Leitor de Listas</h1><button id="bArq">Arquivo</button></header>
 <div class="corpo">
 <nav class="passos" aria-label="Etapas">
-<button data-p="foto">Foto</button><button data-p="grade">Grade</button><button data-p="leitura">Cores e legenda</button><button data-p="alunos">Alunos</button><button data-p="planilha">CSV</button>
+<button data-p="foto">Foto</button><button data-p="grade">Grade</button><button data-p="leitura">Cores e legenda</button><button data-p="alunos">Alunos</button><button data-p="planilha">Planilha</button>
 </nav>
 <main>
 <section id="p-foto">
@@ -162,15 +166,18 @@ details[open]>*+*{margin-top:.6rem}
  <div id="foraBox" hidden><h3>Fora da folha</h3><ul id="fora"></ul></div></div>
 </section>
 <section id="p-planilha" hidden>
- <div class="cab"><div><h2>Gerar o CSV</h2><p>O Gemini usa este arquivo para preencher a planilha.</p></div></div>
- <div class="lado"><div class="pilha"><div class="aviso" id="avEnvio"></div><div class="rolo"><table id="tEnvio"></table></div></div>
- <div class="pilha">
-  <label>Turma<input id="turma" list="turmas" placeholder="1ºB" autocomplete="off"><datalist id="turmas"></datalist></label>
+ <div class="cab"><div><h2>Levar para a planilha</h2><p id="dicaCol"></p></div></div>
+ <div class="lado"><div class="pilha">
   <div class="duo" id="metBox"><label>O que vai para a planilha<select id="metrica"><option value="cont">Contagem de cada cor</option><option value="soma">Total de pontos da linha</option><option value="pct">Porcentagem do total</option><option value="nota">Nota proporcional</option></select></label><label id="lEscala">Nota máxima<input id="escala" value="10" inputmode="decimal"></label></div>
-  <div id="destinos" class="pilha"></div>
-  <div class="linha"><button class="pri" id="bEnvia">Compartilhar CSV</button><button id="bBaixa">Baixar CSV</button></div>
-  <details><summary>Usar o Gemini sem a skill</summary><p class="nota">Copia o pedido completo, já com os dados. Basta colar no Gemini.</p><button id="bPedido">Copiar pedido para o Gemini</button></details>
-  <details><summary>Outras formas de copiar</summary><div class="pilha"><p class="nota">Os valores saem na ordem da tabela que você importou.</p><button id="bCopiaCol">Copiar só os valores</button><button id="bCopiaTab">Copiar tabela com as cores</button><button id="bCSV">Baixar tabela detalhada</button></div></details>
+  <div class="aviso" id="avEnvio"></div><div class="rolo"><table id="tEnvio"></table></div>
+  <button id="bCopiaCol" style="justify-self:start">Copiar todas as colunas</button></div>
+ <div class="pilha">
+  <details id="dCSV"><summary>Usar o Gemini (CSV)</summary><div class="pilha">
+   <label>Turma<input id="turma" list="turmas" placeholder="1ºB" autocomplete="off"><datalist id="turmas"></datalist></label>
+   <div id="destinos" class="pilha"></div>
+   <div class="linha"><button class="pri" id="bEnvia">Compartilhar CSV</button><button id="bBaixa">Baixar CSV</button></div>
+   <p class="nota">Sem a skill, copie o pedido completo, já com os dados, e cole no Gemini.</p><button id="bPedido">Copiar pedido para o Gemini</button></div></details>
+  <details><summary>Tabela completa</summary><div class="pilha"><button id="bCopiaTab">Copiar tabela com as cores</button><button id="bCSV">Baixar tabela detalhada</button></div></details>
  </div></div>
 </section>
 </main></div>
@@ -749,7 +756,7 @@ async function abreXlsx(buf) { // .xlsx é um zip de XML; devolve as abas com as
   for (const a of tags(await le('xl/workbook.xml'), 'sheet')) { const d = await le(rel[[...a.attributes].find(x => x.localName === 'id' && x.prefix)?.value]), T = []; tags(d, 'c').forEach(c => { const [, L, n] = (c.getAttribute('r') || '').match(/^([A-Z]+)(\d+)$/) || []; if (!L) return; const j = [...L].reduce((s, x) => s * 26 + x.charCodeAt(0) - 64, 0) - 1, t = c.getAttribute('t'), w = tags(c, 'v')[0]?.textContent ?? ''; (T[n - 1] ||= [])[j] = (t === 's' ? ss[+w] || '' : t === 'inlineStr' ? junta(c) : w).replace(/\s+/g, ' ').trim(); }); if (T.length) abas.push({ nome: a.getAttribute('name'), T: Array.from(T, l => Array.from(l || [], c => c || '')) }); }
   if (!abas.length) throw 0; return abas;
 }
-const ehNome = c => /\p{L}{2}/u.test(c) && !/\d/.test(c), ehTitulo = c => /^(nomes?|alun[oa]s?|estudantes?)\b/.test(limpa(c));
+const temLetra = c => /\p{L}/u.test(c), ehNome = c => /\p{L}{2}/u.test(c) && !/\d/.test(c), ehTitulo = c => /^(nomes?|alun[oa]s?|estudantes?)\b/.test(limpa(c));
 function palpite(T) { // qual coluna tem os nomes e em que linha começam
   const nc = Math.max(0, ...T.map(l => l.length)); let col = -1, ini = 0; for (let i = 0; i < Math.min(15, T.length) && col < 0; i++) { const j = T[i].findIndex(ehTitulo); if (j >= 0 && T[i + 1]) { col = j; ini = i + 1; } }
   if (col < 0) { let m = -1; for (let j = 0; j < nc; j++) { const v = T.map(l => l[j] || ''), p = new Set(v.filter(c => ehNome(c) && c.length > 3)).size + v.filter(c => ehNome(c) && c.includes(' ')).length; if (p > m) { m = p; col = j; } } } return { col: Math.max(0, col), ini, nc };
@@ -758,15 +765,15 @@ const letra = j => (j > 25 ? String.fromCharCode(64 + (j / 26 | 0)) : '') + Stri
 function importa(texto) {
   const D = $('#dImp'); let abas = [], aba = 0, P = { col: 0, ini: 0, nc: 0 };
   const ta = el('textarea', { rows: 7, value: texto || '', placeholder: 'Cole aqui a coluna de nomes, copiada da planilha' }), arq = el('input', { type: 'file', accept: '.csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', hidden: true }), msg = el('div', { className: 'aviso at', role: 'status' }), op = el('div', { className: 'pilha' }), ok = el('button', { className: 'pri' }, 'Usar estes nomes');
-  const nomes = () => (abas[aba]?.T || []).slice(P.ini).map(l => l[P.col] || '').filter(c => /\p{L}/u.test(c));
+  const nomes = () => { const v = (abas[aba]?.T || []).slice(P.ini).map(l => l[P.col] || ''), i0 = v.findIndex(temLetra); return v.map((txt, i) => ({ txt, k: i - i0 })).filter(x => temLetra(x.txt)); };
   const pinta = () => { const T = abas[aba]?.T; op.replaceChildren(); ok.disabled = !T; if (!T) return; const n = nomes(), ex = j => T.slice(P.ini).map(l => l[j]).find(Boolean) || 'vazia'; ok.disabled = !n.length;
     if (abas.length > 1) op.append(el('label', {}, 'Aba', el('select', { onchange: e => { aba = +e.target.value; P = palpite(abas[aba].T); pinta(); } }, ...abas.map((a, i) => el('option', { value: i, selected: i === aba }, a.nome)))));
     if (P.nc > 1) op.append(el('label', {}, 'Coluna dos nomes', el('select', { onchange: e => { P.col = +e.target.value; pinta(); } }, ...Array.from({ length: P.nc }, (_, j) => el('option', { value: j, selected: j === P.col }, `${letra(j)}: ${(P.ini && T[P.ini - 1][j]) || ex(j)}`.slice(0, 60))))));
-    op.append(el('label', { style: 'max-width:12rem' }, 'Primeiro aluno na linha', el('input', { type: 'number', min: 1, max: T.length, value: P.ini + 1, inputMode: 'numeric', onchange: e => { P.ini = Math.max(0, Math.min(T.length - 1, (+e.target.value || 1) - 1)); pinta(); } })), el('p', { className: 'nota' }, n.length ? `${n.length} nomes: ${n.slice(0, 3).join(', ')}${n.length > 3 ? '… até ' + n.at(-1) : ''}. A folha tem ${S.g.nl} linhas.` : 'Nenhum nome nesta coluna.')); };
+    op.append(el('label', { style: 'max-width:12rem' }, 'Primeiro aluno na linha', el('input', { type: 'number', min: 1, max: T.length, value: P.ini + 1, inputMode: 'numeric', onchange: e => { P.ini = Math.max(0, Math.min(T.length - 1, (+e.target.value || 1) - 1)); pinta(); } })), el('p', { className: 'nota' }, n.length ? `${n.length} nomes: ${n.slice(0, 3).map(x => x.txt).join(', ')}${n.length > 3 ? '… até ' + n.at(-1).txt : ''}. A folha tem ${S.g.nl} linhas.` : 'Nenhum nome nesta coluna.')); };
   const texto2 = t => { msg.textContent = ''; const T = tabelaDe(t); aba = 0; abas = T.some(l => l.some(Boolean)) ? [{ nome: '', T }] : []; if (abas.length) P = palpite(T); pinta(); };
   ta.oninput = () => texto2(ta.value);
   arq.onchange = async () => { const f = arq.files[0]; arq.value = ''; if (!f) return; ta.value = ''; try { const b = await f.arrayBuffer(); if (new Uint8Array(b)[0] === 0x50 && new Uint8Array(b)[1] === 0x4b) { if (!window.DecompressionStream) throw 0; abas = await abreXlsx(b); const nt = abas.map(a => { const p = palpite(a.T); return a.T.slice(p.ini).filter(l => ehNome(l[p.col] || '')).length + (p.ini ? 1000 : 0); }); aba = nt.indexOf(Math.max(...nt)); P = palpite(abas[aba].T); msg.textContent = ''; pinta(); } else { if (new Uint8Array(b).subarray(0, 4000).includes(0)) throw 0; let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { t = new TextDecoder('windows-1252').decode(b); } texto2(t); } } catch { abas = []; pinta(); msg.textContent = 'Não consegui abrir este arquivo. Salve como CSV ou copie a coluna e cole acima.'; } };
-  ok.onclick = () => { desfaz.push(JSON.stringify([S.seq, S.fora])); S.seq = nomes().map((txt, k) => ({ txt, k })); S.total = S.seq.length; S.fora = []; D.close(); pintaNomes(); guarda(); };
+  ok.onclick = () => { desfaz.push(JSON.stringify([S.seq, S.fora])); S.seq = nomes(); S.total = S.seq.at(-1).k + 1; S.fora = []; D.close(); pintaNomes(); guarda(); };
   D.replaceChildren(el('h2', {}, 'Importar nomes'), el('div', { className: 'pilha', style: 'margin-top:.8rem' }, ta, el('div', { className: 'linha' }, el('button', { onclick: () => arq.click() }, 'Abrir arquivo'), el('span', { className: 'nota' }, 'CSV ou Excel (.xlsx)')), arq, msg, op, el('div', { className: 'linha' }, ok, el('button', { onclick: () => D.close() }, 'Cancelar')))); texto2(ta.value); D.showModal();
 }
 
@@ -825,19 +832,35 @@ $('#listaN').addEventListener('keydown', e => { if (!e.target.closest('.pega') |
 /* ---------- planilha ---------- */
 const R2 = v => Math.round(v * 100) / 100;
 function colunas() { // [{ tit, set, v(i) }] que vão para o CSV
-  if (S.metrica === 'cont') { const c = (o, pad, v) => ({ tit: (o.tit ?? pad).trim(), set: t => o.tit = t, nome: o.nome || 'Branco', cor: o.cor || '#fff', v }); return [...S.grupos.map(g => c(g, rara(g) ? '' : g.sig || g.nome, i => R2(conta(i).por[g.id] || 0))), c(S.branco, '', i => conta(i).branco)]; }
+  if (S.metrica === 'cont') { const c = (o, pad, v) => ({ tit: (o.tit ?? pad).trim(), rara: o.d && rara(o), set: t => o.tit = t, nome: o.nome || 'Branco', cor: o.cor || '#fff', v }); return [...S.grupos.map(g => c(g, rara(g) ? '' : g.sig || g.nome, i => R2(conta(i).por[g.id] || 0))), c(S.branco, '', i => conta(i).branco)]; }
   const v = i => { const c = conta(i); return c.soma == null ? null : S.metrica === 'soma' ? R2(c.soma) : !c.max ? null : S.metrica === 'pct' ? R2(c.soma / c.max * 100) : R2(c.soma / c.max * (num($('#escala').value) ?? 10)); }; return [{ tit: (S.coluna || '').trim(), set: t => S.coluna = t, v }];
 }
 const vao = () => S.metrica === 'cont' ? colunas().filter(c => c.tit) : colunas(); // na contagem, cor sem título não vai
-function linhasCSV() { const C = vao(); return Array.from({ length: S.g.nl }, (_, i) => { const nome = S.seq[i]?.txt || '', p = linhaPend(i), v = C.map(c => p ? null : c.v(i)); return { i, nome, v, falta: p ? 'conferir' : !nome ? 'sem nome' : v.length && v.every(x => x == null) ? 'sem valor' : '' }; }); }
+function linhasCSV(C = vao()) { return Array.from({ length: S.g.nl }, (_, i) => { const nome = S.seq[i]?.txt || '', p = linhaPend(i), v = C.map(c => p ? null : c.v(i)); return { i, nome, v, falta: p ? 'conferir' : !nome ? 'sem nome' : v.length && v.every(x => x == null) ? 'sem valor' : '' }; }); }
 const pend = () => S.cel.flat().filter(duv).length;
+const visiveis = () => colunas().filter(c => c.tit || !c.rara), rotulo = c => c.tit || (S.metrica === 'cont' ? c.nome : { soma: 'Total', pct: '%', nota: 'Nota' }[S.metrica]);
+let colSel = null;
+function naOrdem(C) { // linhas como na tabela importada, para colar direto; sem importação, como na folha
+  const L = linhasCSV(C).map(l => ({ ...l, vai: l.falta === 'sem nome' ? 'alunos' : 'leitura' })); if (!S.total) return L; const Q = Array.from({ length: S.total }, () => ({ nome: '', falta: '' })), usa = new Set();
+  S.fora.forEach(x => { if (x.k != null) Q[x.k] = { nome: x.txt, falta: 'fora da folha' }; }); S.seq.forEach((x, i) => { if (x?.k == null) return; if (i < S.g.nl) { Q[x.k] = L[i]; usa.add(i); } else Q[x.k] = { nome: x.txt, falta: 'sem linha', vai: 'alunos' }; });
+  return Q.concat(L.filter(l => !usa.has(l.i)).map(l => ({ ...l, extra: true, falta: l.nome ? 'não está na tabela' : l.falta, vai: 'alunos' })));
+}
+function copiaColuna(j) { // j vazio copia todas, lado a lado
+  const C = visiveis(), Q = naOrdem(C).filter(l => !l.extra), M = Q.map(l => C.map((_, c) => l.v?.[c] == null ? '' : fmt(l.v[c])).filter((_, c) => j == null || c === j)); if (!M.flat().some(Boolean)) return st('Esta coluna ainda não tem valores.');
+  const html = M[0].some(Boolean) ? null : `<table>${M.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>`; // começa vazia: só a tabela garante que a primeira célula conte
+  return copia(M.map(r => r.join('\t')).join('\n'), html, `${j == null ? 'Colunas copiadas' : rotulo(C[j]) + ': coluna copiada'}. ` + (S.total && Q[0].nome ? `Cole ao lado de ${Q[0].nome}.` : 'Cole na primeira célula.'));
+}
+document.addEventListener('keydown', e => { if (passo === 'planilha' && colSel != null && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !String(getSelection()) && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); copiaColuna(colSel); } });
 function pintaPlanilha() {
-  if (!S.metrica) S.metrica = [...S.grupos, S.branco].some(g => num(g.valor)) ? 'soma' : 'cont'; $('#metrica').value = S.metrica; $('#lEscala').hidden = S.metrica !== 'nota'; const cont = S.metrica === 'cont', C = vao(), L = linhasCSV(), t = el('tbody');
-  for (const { i, nome, v, falta } of L) t.append(el('tr', {}, el('td', { className: 'fx' }, nome || 'Linha ' + (i + 1)), ...v.map(x => el('td', { className: 'n', style: 'font-weight:700' }, x == null ? '–' : fmt(x))), el('td', {}, falta ? el('button', { className: 'mini co', onclick: () => vai(falta === 'sem nome' ? 'alunos' : 'leitura') }, falta) : '')));
-  $('#tEnvio').replaceChildren(el('thead', {}, el('tr', {}, el('th', { className: 'fx' }, 'Aluno'), ...C.map(c => el('th', {}, c.tit || 'Valor')), el('th', {}, ''))), t);
+  if (!S.metrica) S.metrica = [...S.grupos, S.branco].some(g => num(g.valor)) ? 'soma' : 'cont'; $('#metrica').value = S.metrica; $('#lEscala').hidden = S.metrica !== 'nota'; const cont = S.metrica === 'cont', L = linhasCSV(), t = el('tbody');
+  const V = visiveis(), Q = naOrdem(V), tem = Q.some(l => l.falta), marcaCol = j => { $$('#tEnvio [data-c]').forEach(c => c.classList.toggle('sel', +c.dataset.c === j)); colSel = j; copiaColuna(j); };
+  Q.forEach(l => t.append(el('tr', { className: l.extra ? 'extra' : '' }, el('td', { className: 'fx' }, l.nome || (l.i != null ? 'Linha ' + (l.i + 1) : '')), ...V.map((_, j) => el('td', { className: 'n', 'data-c': l.extra ? -1 : j, onclick: () => l.extra || marcaCol(j) }, l.v?.[j] == null ? '' : fmt(l.v[j]))), tem ? el('td', {}, !l.falta ? '' : l.vai ? el('button', { className: 'mini co', onclick: () => vai(l.vai) }, l.falta) : el('span', { className: 'nota' }, l.falta)) : null)));
+  $('#tEnvio').replaceChildren(el('thead', {}, el('tr', {}, el('th', { className: 'fx' }, 'Aluno'), ...V.map((c, j) => el('th', { 'data-c': j }, el('button', { 'aria-label': 'Copiar a coluna ' + rotulo(c), onclick: () => marcaCol(j) }, cont ? el('span', { className: 'am' , style: 'background:' + c.cor }) : '', rotulo(c)))), tem ? el('th', {}, '') : null)), t); colSel = null;
+  $('#dicaCol').textContent = S.total ? `Toque em uma coluna para copiar. Na planilha, cole na célula ao lado de ${Q[0].nome || 'quem está na primeira linha'}.` : 'Toque em uma coluna para copiar. A ordem é a da folha, porque os nomes não foram importados de uma tabela.'; $('#bCopiaCol').hidden = V.length < 2;
   const n = f => L.filter(l => l.falta === f).length, av = [], frase = (q, um, mais) => q && av.push(q === 1 ? um : q + mais), so = S.seq.slice(S.g.nl).filter(Boolean).length;
-  frase(n('conferir'), '1 linha fica de fora até você conferir.', ' linhas ficam de fora até você conferir.'); if (!S.seq.some(Boolean)) av.push('Importe os nomes na etapa Alunos.'); else frase(n('sem nome'), '1 linha sem nome fica de fora.', ' linhas sem nome ficam de fora.');
+  frase(n('conferir'), '1 linha fica sem valor até você conferir.', ' linhas ficam sem valor até você conferir.'); if (!S.seq.some(Boolean)) av.push('Importe os nomes na etapa Alunos.'); else frase(n('sem nome'), '1 linha sem nome fica de fora.', ' linhas sem nome ficam de fora.');
   if (so) av.push('Sobraram nomes depois da última linha. Confira em Alunos se cada um está na linha certa.'); if (!cont && n('sem valor')) av.push('Escreva na legenda quanto vale cada cor, ou escolha a contagem de cada cor.');
+  if (S.total && Q.some(l => !l.extra && l.nome && l.falta)) av.push('Ao colar, célula vazia apaga o que já houver nela.');
   const a = $('#avEnvio'); a.className = 'aviso at'; a.textContent = av.join(' ');
   $('#turma').value = S.turma || ''; $('#turmas').replaceChildren(...loja.get('turmasUsadas', []).map(x => el('option', { value: x })));
   $('#destinos').replaceChildren(cont ? el('p', { className: 'nota' }, 'Meio quadrado conta 0,5. Escreva os títulos iguais aos da planilha. Deixe vazio para não levar a cor.') : '', ...colunas().map(c => { const x = el('input', { value: c.tit, placeholder: cont ? 'Não levar' : 'Tarefas 4º bimestre', onchange: e => { c.set(e.target.value); pintaPlanilha(); guarda(); } }); return el('label', {}, cont ? el('span', { className: 'linha', style: 'gap:.4rem' }, el('span', { className: 'am', style: `width:18px;height:18px;background:${c.cor}` }), c.nome) : 'Título da coluna na planilha', x); }));
@@ -858,9 +881,6 @@ const pedido = c => `${PEDIDO}\n\nDados (CSV):\n\n${c.txt.trim()}`;
 async function copia(txt, html, msg) {
   try { if (html && window.ClipboardItem && navigator.clipboard?.write) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([txt], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]); else if (navigator.clipboard && isSecureContext) await navigator.clipboard.writeText(txt); else throw 0; }
   catch { let ok = false; const f = e => { e.preventDefault(); e.clipboardData.setData('text/plain', txt); if (html) e.clipboardData.setData('text/html', html); ok = true; }; document.addEventListener('copy', f); const a = el('textarea', { value: txt, style: 'position:fixed;top:0;opacity:0' }); document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); document.removeEventListener('copy', f); if (!ok) return st('O navegador bloqueou a cópia. Use Baixar CSV.'); } st(msg);
-}
-function colunaTxt() { // na ordem da tabela importada; sem ela, na ordem da folha
-  const L = linhasCSV(), linha = l => l && l.falta !== 'conferir' ? l.v.map(fmt).join('\t') : ''; if (!S.total) return L.map(linha).join('\n'); const por = {}; L.forEach(l => { const k = S.seq[l.i]?.k; if (k != null) por[k] = l; }); return Array.from({ length: S.total }, (_, k) => linha(por[k])).join('\n');
 }
 const seguro = s => /^[=+\-@\t]/.test(s) ? "'" + s : s;
 function tabelaCompleta() {
@@ -901,7 +921,7 @@ $('#zMais').onclick = () => { zoom = Math.min(5, zoom * 1.4); desenha(); }; $('#
 for (const i of ['#nl', '#nc']) $(i).onchange = () => { calculaGrade(false); desenha(); }; $('#bAuto').onclick = async () => { await espera('Contando linhas e colunas…', () => calculaGrade(true)); desenha(); }; $('#bCantos').onclick = async () => { await espera('Procurando os cantos…', () => { cantosAuto(); calculaGrade(true); }); desenha(); }; $('#temNomes').onchange = desenha; $('#sens').onchange = () => { S.lido = false; };
 $('#bConferir').onclick = proximo; $('#corte').onchange = () => { agrupa(S.grupos.slice()); legenda(); tabela(); guarda(); }; $('#bLegSalva').onclick = () => { loja.set('legenda', { grupos: S.grupos.map(({ d, sig, valor }) => ({ d, sig, valor })), branco: S.branco, letra: S.letra }); st('Legenda guardada. As próximas fotos já vêm com ela.'); }; $('#bLegUsa').onclick = () => { const l = loja.get('legenda', null); if (!l) return st('Nenhuma legenda guardada ainda.'); herda(l.grupos, true); legenda(); tabela(); guarda(); };
 $('#bImporta').onclick = () => importa(); $('#bDesfaz').onclick = volta; $('#metrica').onchange = e => { S.metrica = e.target.value; pintaPlanilha(); guarda(); }; $('#escala').onchange = pintaPlanilha;
-$('#bCopiaCol').onclick = () => copia(colunaTxt(), null, 'Coluna copiada. Cole na primeira célula da planilha.'); $('#bCopiaTab').onclick = () => { const { cab, L } = tabelaCompleta(), h = `<table><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${L.map(r => `<tr>${r.map(([v, c]) => `<td${c ? ` style="background-color:${c}"` : ''}>${esc(seguro(String(v)))}</td>`).join('')}</tr>`).join('')}</table>`; copia([cab, ...L.map(r => r.map(c => seguro(String(c[0]))))].map(r => r.join('\t')).join('\n'), h, 'Tabela copiada.'); };
+$('#bCopiaCol').onclick = () => copiaColuna(); $('#bCopiaTab').onclick = () => { const { cab, L } = tabelaCompleta(), h = `<table><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${L.map(r => `<tr>${r.map(([v, c]) => `<td${c ? ` style="background-color:${c}"` : ''}>${esc(seguro(String(v)))}</td>`).join('')}</tr>`).join('')}</table>`; copia([cab, ...L.map(r => r.map(c => seguro(String(c[0]))))].map(r => r.join('\t')).join('\n'), h, 'Tabela copiada.'); };
 $('#bCSV').onclick = () => { const { cab, L } = tabelaCompleta(), q = v => `"${seguro(String(v)).replace(/"/g, '""')}"`; baixa((S.titulo || 'leitura').replace(/[^\wÀ-ú ]/g, '') + '.csv', '\ufeff' + [cab.map(q), ...L.map(r => r.map(c => q(c[0])))].map(r => r.join(';')).join('\r\n'), 'text/csv'); };
 $('#turma').onchange = e => { S.turma = e.target.value; guarda(); }; $('#bEnvia').onclick = compartilha; $('#bEnvia').hidden = !podeEnviar; $('#bBaixa').className = podeEnviar && matchMedia('(pointer: coarse)').matches ? '' : 'pri'; $('#bEnvia').className = $('#bBaixa').className ? '' : 'pri';
 $('#bBaixa').onclick = () => { const c = csv(); if (c) { baixa(c.nome, c.txt, 'text/csv'); st(pronto(c)); } }; $('#bPedido').onclick = () => { const c = csv(); if (c) copia(pedido(c), null, 'Pedido copiado. Cole no Gemini.'); };
