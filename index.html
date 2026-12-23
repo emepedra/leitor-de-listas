@@ -103,12 +103,19 @@ details[open]>*+*{margin-top:.6rem}
 .ln{display:grid;grid-template-columns:2rem 310px minmax(0,1fr) auto;gap:.3rem .8rem;align-items:center;padding:.4rem .7rem;border-bottom:1px solid var(--linha2);min-height:58px}
 .ln:last-child,#fora li:last-child{border:0}.ln.alvo{background:var(--fundo)}.ln.sobra{background:var(--alertaf)}
 .ln .num{color:var(--suave);font-size:.85rem;text-align:right}.ln .rec{color:var(--suave);font-size:.9rem;min-width:0;overflow:hidden}.ln .fita{height:auto!important;max-width:100%}
-.ficha{display:flex;align-items:center;border:1px solid var(--linha);border-radius:8px;background:#fff;cursor:grab;user-select:none;-webkit-user-select:none;min-width:0}
-.ln.alvo .ficha{border-color:var(--caneta);box-shadow:0 0 0 1px var(--caneta)}
-.pega{border:0;background:none;touch-action:none;cursor:grab;width:44px;padding:0;font-size:1.25rem;color:var(--suave);flex:none;-webkit-touch-callout:none}
-.txt{padding:.4rem .7rem .4rem .1rem;font-weight:600;overflow-wrap:anywhere;flex:1}.vazia{color:var(--suave)}
+.vaga{position:relative;border-radius:8px;min-height:44px;display:grid;align-items:center;box-shadow:inset 0 0 0 1px var(--linha2);background:#f6f9fc}.vaga:has(input){box-shadow:none}
+.ficha{display:flex;align-items:center;border:1px solid var(--linha);border-radius:8px;background:#fff;cursor:grab;min-width:0;min-height:44px;position:relative}
+.ficha,.ficha *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ln.alvo .vaga{box-shadow:inset 0 0 0 2px var(--caneta);background:var(--fundo)}
+.puxando .ficha:not(.presa),.ficha.solta{transition:transform .18s cubic-bezier(.2,.7,.3,1)}
+.ficha.presa{z-index:20;scale:1.04;border-color:var(--caneta);box-shadow:0 8px 22px #0b1b3240;animation:cresce .24s ease-out}
+.ficha.solta{scale:1;box-shadow:none;transition:transform .18s cubic-bezier(.2,.7,.3,1),scale .18s,box-shadow .18s}
+@keyframes cresce{0%{scale:1}55%{scale:1.12}100%{scale:1.04}}
+@media(prefers-reduced-motion:reduce){.ficha{animation:none!important;transition:none!important}}
+.pega{border:0;background:none;touch-action:none;cursor:grab;width:44px;padding:0;font-size:1.25rem;color:var(--suave);flex:none}
+.txt{padding:.4rem .7rem .4rem .1rem;font-weight:600;overflow-wrap:anywhere;flex:1}.vazia{color:var(--suave);padding-left:.8rem}
 .acoes{display:flex;gap:.35rem;justify-content:flex-end}
-.puxando,.puxando *{cursor:grabbing!important}.puxando{user-select:none;-webkit-user-select:none}
+.puxando,.puxando *{cursor:grabbing!important}
 #fora{margin-top:.5rem}#fora li{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.4rem .8rem;border-bottom:1px solid var(--linha2)}
 #tEnvio .fx{position:sticky;left:0;background:#fff;z-index:1;max-width:46vw;overflow:hidden;text-overflow:ellipsis}#tEnvio thead .fx{z-index:3;background:#f1f5fa}
 @media(max-width:760px){.ln{grid-template-columns:1.5rem minmax(0,1fr) auto;padding:.5rem .6rem;gap:.3rem .5rem}.ln .rec{grid-column:2/-1}.ln .vaga{grid-column:1/3}.ln .num{align-self:start;padding-top:.5rem}}
@@ -150,7 +157,7 @@ details[open]>*+*{margin-top:.6rem}
   <div class="linha"><button class="mini" id="bLegSalva">Guardar esta legenda</button><button class="mini" id="bLegUsa">Usar a legenda guardada</button></div></div></div>
 </section>
 <section id="p-alunos" hidden>
- <div class="cab"><div><h2>Alunos</h2><p>Arraste cada nome até a linha certa, comparando com a foto.</p></div><div class="linha"><button class="pri" id="bImporta">Importar nomes</button><button id="bDesfaz" disabled>Desfazer</button></div></div>
+ <div class="cab"><div><h2>Alunos</h2><p>Segure um nome e arraste até a linha certa, comparando com a foto.</p></div><div class="linha"><button class="pri" id="bImporta">Importar nomes</button></div></div>
  <div class="pilha"><div class="aviso" id="avNomes" role="status"></div><ol id="listaN"></ol>
  <div id="foraBox" hidden><h3>Fora da folha</h3><ul id="fora"></ul></div></div>
 </section>
@@ -167,7 +174,7 @@ details[open]>*+*{margin-top:.6rem}
  </div></div>
 </section>
 </main></div>
-<div class="barra"><span class="st" id="st" role="status"></span><button id="bVoltar">Voltar</button><button class="pri" id="bIr">Continuar</button></div>
+<div class="barra"><span class="st" id="st" role="status"></span><button id="bDesfaz" hidden>Desfazer</button><button id="bVoltar">Voltar</button><button class="pri" id="bIr">Continuar</button></div>
 <canvas id="lupa" width="300" height="300"></canvas>
 <div id="espera" hidden><span id="esperaT"></span></div>
 <dialog id="dCel"></dialog><dialog id="dArq"></dialog><dialog id="dImp"></dialog>
@@ -560,7 +567,7 @@ function vai(p) {
   $$('.passos button').forEach(b => { const i = PASSOS.indexOf(b.dataset.p), a = PASSOS.indexOf(p); b.toggleAttribute('aria-current', false); if (i === a) b.setAttribute('aria-current', 'step'); b.classList.toggle('feito', !!S && i < a); b.disabled = !S && i > 0 || (S?.so && i === 1); });
   $('#bVoltar').hidden = p === 'foto'; $('#bIr').hidden = p === 'planilha' || (p === 'foto' && !S);
   $('.passos [aria-current]').scrollIntoView({ block: 'nearest', inline: 'center' });
-  st(''); if (p === 'grade') desenha(); if (p === 'leitura') pintaLeitura(); if (p === 'alunos') pintaNomes(); if (p === 'planilha') pintaPlanilha();
+  $('#bDesfaz').hidden = true; st(''); if (p === 'grade') desenha(); if (p === 'leitura') pintaLeitura(); if (p === 'alunos') pintaNomes(); if (p === 'planilha') pintaPlanilha();
   scrollTo(0, 0); if (S && p !== 'foto' && p !== 'grade') guarda();
 }
 async function espera(t, f) { $('#esperaT').textContent = t; $('#espera').hidden = false; await quadro(); try { return await f(); } finally { $('#espera').hidden = true; } }
@@ -579,7 +586,7 @@ async function carrega(fonte, w, h, titulo) {
     const k = Math.min(1, 2200 / Math.max(w, h)), cv = el('canvas', { width: Math.round(w * k), height: Math.round(h * k) }), c = cv.getContext('2d', { willReadFrequently: true });
     c.imageSmoothingQuality = 'high'; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(fonte, 0, 0, cv.width, cv.height);
     F = { cv, im: Motor.preparar(c.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height) };
-    S = novo(); S.titulo = titulo || ''; zoom = 1; desfaz = null; realce(); await quadro(); cantosAuto(); await quadro(); calculaGrade(true);
+    S = novo(); S.titulo = titulo || ''; zoom = 1; desfaz = []; realce(); await quadro(); cantosAuto(); await quadro(); calculaGrade(true);
   });
   vai('grade');
 }
@@ -759,17 +766,23 @@ function importa(texto) {
   const texto2 = t => { msg.textContent = ''; const T = tabelaDe(t); aba = 0; abas = T.some(l => l.some(Boolean)) ? [{ nome: '', T }] : []; if (abas.length) P = palpite(T); pinta(); };
   ta.oninput = () => texto2(ta.value);
   arq.onchange = async () => { const f = arq.files[0]; arq.value = ''; if (!f) return; ta.value = ''; try { const b = await f.arrayBuffer(); if (new Uint8Array(b)[0] === 0x50 && new Uint8Array(b)[1] === 0x4b) { if (!window.DecompressionStream) throw 0; abas = await abreXlsx(b); const nt = abas.map(a => { const p = palpite(a.T); return a.T.slice(p.ini).filter(l => ehNome(l[p.col] || '')).length + (p.ini ? 1000 : 0); }); aba = nt.indexOf(Math.max(...nt)); P = palpite(abas[aba].T); msg.textContent = ''; pinta(); } else { if (new Uint8Array(b).subarray(0, 4000).includes(0)) throw 0; let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { t = new TextDecoder('windows-1252').decode(b); } texto2(t); } } catch { abas = []; pinta(); msg.textContent = 'Não consegui abrir este arquivo. Salve como CSV ou copie a coluna e cole acima.'; } };
-  ok.onclick = () => { S.seq = nomes().map((txt, k) => ({ txt, k })); S.total = S.seq.length; S.fora = []; D.close(); pintaNomes(); guarda(); };
+  ok.onclick = () => { desfaz.push(JSON.stringify([S.seq, S.fora])); S.seq = nomes().map((txt, k) => ({ txt, k })); S.total = S.seq.length; S.fora = []; D.close(); pintaNomes(); guarda(); };
   D.replaceChildren(el('h2', {}, 'Importar nomes'), el('div', { className: 'pilha', style: 'margin-top:.8rem' }, ta, el('div', { className: 'linha' }, el('button', { onclick: () => arq.click() }, 'Abrir arquivo'), el('span', { className: 'nota' }, 'CSV ou Excel (.xlsx)')), arq, msg, op, el('div', { className: 'linha' }, ok, el('button', { onclick: () => D.close() }, 'Cancelar')))); texto2(ta.value); D.showModal();
 }
 
 /* ---------- ligar nomes às linhas, arrastando ---------- */
 const apara = q => { while (q.length && !q.at(-1)) q.pop(); return q; };
-const muda = (q, de, para) => { q = q.slice(); while (q.length <= Math.max(de, para)) q.push(null); const [x] = q.splice(de, 1); q.splice(para, 0, x); return apara(q); };
-let desfaz = null, puxa = null;
-function altera(f) { desfaz = JSON.stringify([S.seq, S.fora]); f(); apara(S.seq); pintaNomes(); guarda(); }
+function muda(q, de, para) { // o nome entra em "para" e empurra os outros só até o primeiro espaço vazio (ou até o lugar de onde ele saiu)
+  q = q.slice(); while (q.length <= Math.max(de, para)) q.push(null); const x = q[de], d = para > de ? -1 : 1; q[de] = null; let v = para; while (q[v]) v += d; for (; v !== para; v -= d) q[v] = q[v - d]; q[para] = x; return apara(q);
+}
+let desfaz = [], puxa = null;
+const marca = x => x.k ?? x.txt, calmo = matchMedia('(prefers-reduced-motion:reduce)'), MS = 180;
+function posicoes() { const m = {}; $$('#listaN .ficha').forEach(f => m[f.dataset.m] = f.getBoundingClientRect().top + scrollY); return m; }
+function desliza(antes) { if (calmo.matches) return; $$('#listaN .ficha').forEach(f => { const a = antes[f.dataset.m], d = a == null ? 0 : a - f.getBoundingClientRect().top - scrollY; if (Math.abs(d) > 1) f.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: MS, easing: 'ease-out' }); }); }
+function altera(f, parado) { if (puxa) return; const antes = parado ? null : posicoes(); desfaz.push(JSON.stringify([S.seq, S.fora])); if (desfaz.length > 50) desfaz.shift(); f(); apara(S.seq); pintaNomes(); if (antes) desliza(antes); guarda(); }
+function volta() { if (!desfaz.length || puxa) return; const antes = posicoes(); [S.seq, S.fora] = JSON.parse(desfaz.pop()); pintaNomes(); desliza(antes); guarda(); st('Desfeito.'); }
 function pintaNomes() {
-  const L = $('#listaN'), comFoto = F && $('#temNomes').checked, n = Math.max(S.g.nl, S.seq.length), chave = [S.id, S.g.nl, n, comFoto, JSON.stringify(comFoto && [S.nomesX, S.g.nos])].join(); $('#bDesfaz').disabled = !desfaz;
+  const L = $('#listaN'), comFoto = F && $('#temNomes').checked, n = Math.max(S.g.nl, S.seq.length), chave = [S.id, S.g.nl, n, comFoto, JSON.stringify(comFoto && [S.nomesX, S.g.nos])].join(); $('#bDesfaz').hidden = !desfaz.length;
   if (L.dataset.k !== chave) { // os recortes só são refeitos quando a grade muda
     L.dataset.k = chave; L.replaceChildren(...Array.from({ length: n }, (_, i) => { const na = i < S.g.nl, f = na && comFoto ? fita(quadNome(i), 40, 300) : null; return el('li', { className: 'ln' + (na ? '' : ' sobra') }, el('span', { className: 'num' }, na ? String(i + 1) : '+'), el('div', { className: 'rec' }, f || (na ? 'Linha ' + (i + 1) : 'Sem linha na folha')), el('div', { className: 'vaga' }), el('div', { className: 'acoes' })); }));
   }
@@ -778,23 +791,36 @@ function pintaNomes() {
   a.className = 'aviso' + (S.total && (so || va) ? ' at' : ''); a.textContent = !S.seq.length && !S.fora.length ? 'Importe os nomes para começar.' : so ? `${so} nome${so > 1 ? 's sobraram' : ' sobrou'} depois da última linha. Veja quem não está na folha e tire da lista.` : va ? `${us} de ${S.g.nl} linhas com nome. Se faltar um aluno no meio, use Pular nessa linha.` : `As ${S.g.nl} linhas têm nome. Role a lista e veja se cada um bate com a foto.`;
   $('#foraBox').hidden = !S.fora.length; $('#fora').replaceChildren(...S.fora.map((x, i) => el('li', {}, el('span', {}, x.txt), el('button', { className: 'mini', onclick: () => altera(() => { S.fora.splice(i, 1); let p = S.seq.findIndex(y => y && x.k != null && y.k > x.k); if (p < 0) p = S.seq.length; if (S.seq[p - 1] === null) S.seq[p - 1] = x; else S.seq.splice(p, 0, x); }) }, 'Pôr de volta'))));
 }
-function fichas(q, alvoI = -1) { $$('#listaN>li').forEach((li, i) => { const x = q[i], v = li.children[2], a = li.children[3]; li.classList.toggle('alvo', i === alvoI);
-  if (v._x !== x || !v.firstChild || v._i !== i) { v._x = x; v._i = i; v.replaceChildren(x ? el('div', { className: 'ficha' }, el('button', { className: 'pega', 'aria-label': `Mover ${x.txt}. Use as setas para cima e para baixo.` }, '⠿'), el('span', { className: 'txt' }, x.txt)) : el('span', { className: 'vazia' }, i < S.g.nl ? 'sem nome' : ''));
+function fichas(q) { $$('#listaN>li').forEach((li, i) => { const x = q[i], v = li.children[2], a = li.children[3];
+  if (v._x !== x || !v.firstChild || v._i !== i) { v._x = x; v._i = i; v.replaceChildren(x ? el('div', { className: 'ficha', 'data-m': marca(x) }, el('button', { className: 'pega', 'aria-label': `Mover ${x.txt}. Use as setas para cima e para baixo.` }, '⠿'), el('span', { className: 'txt' }, x.txt)) : el('span', { className: 'vazia' }, i < S.g.nl ? 'sem nome' : ''));
     a.replaceChildren(...(i < S.g.nl && x ? [el('button', { className: 'mini', title: 'Deixa esta linha sem nome e desce os outros', 'aria-label': `Pular a linha ${i + 1}`, onclick: () => altera(() => S.seq.splice(i, 0, null)) }, 'Pular')] : []), x ? el('button', { className: 'mini', title: 'Este nome não está na folha; os outros sobem', 'aria-label': `Tirar ${x.txt}`, onclick: () => altera(() => { S.fora.push(x); S.seq.splice(i, 1); }) }, 'Tirar') : i < q.length ? el('button', { className: 'mini', 'aria-label': `Subir os nomes para a linha ${i + 1}`, onclick: () => altera(() => S.seq.splice(i, 1)) }, 'Subir') : el('button', { className: 'mini', 'aria-label': `Escrever nome na linha ${i + 1}`, onclick: () => edita(i) }, 'Escrever')); } }); }
 function edita(i) { const v = $$('#listaN .vaga')[i], x = S.seq[i], c = el('input', { value: x?.txt || '', 'aria-label': 'Nome da linha ' + (i + 1), onkeydown: e => { if (e.key === 'Enter') c.blur(); if (e.key === 'Escape') { c.value = x?.txt || ''; c.blur(); } }, onblur: () => { const t = c.value.trim(); v._i = -1; if (t && t !== x?.txt) altera(() => { while (S.seq.length <= i) S.seq.push(null); S.seq[i] = { txt: t, k: x?.k }; }); else fichas(S.seq); } }); v.replaceChildren(c); c.focus(); }
-const linhaEm = y => { const l = $$('#listaN>li'); for (let i = 0; i < l.length; i++) if (y < l[i].getBoundingClientRect().bottom) return i; return l.length - 1; };
-function arrasta(ev) { // só a alça captura o dedo; no resto da linha, a tela rola normalmente
-  const f = ev.target.closest('.ficha'); if (!f || ev.button || (ev.pointerType !== 'mouse' && !ev.target.closest('.pega'))) return; const L = $('#listaN'), de = $$('#listaN>li').indexOf(f.closest('li')), y0 = ev.clientY, x0 = ev.clientX; if (ev.pointerType === 'mouse') ev.preventDefault();
-  puxa = { de, para: de, y: y0, x: x0, anda: false }; L.setPointerCapture(ev.pointerId); let raf = 0; // o nome já aparece na linha de destino, então nada cobre o recorte da foto
-  const poe = () => { const p = linhaEm(puxa.y); if (p !== puxa.para) { puxa.para = p; fichas(muda(S.seq, de, p), p); } };
-  const rola = () => { const b = 90, h = innerHeight - 70, v = puxa.y < b ? puxa.y - b : puxa.y > h - b ? puxa.y - h + b : 0; if (v) { scrollBy(0, v * .16); poe(); } raf = requestAnimationFrame(rola); };
-  const move = e => { puxa.y = e.clientY; puxa.x = e.clientX; if (!puxa.anda) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return; puxa.anda = true; document.body.classList.add('puxando'); fichas(S.seq, de); raf = requestAnimationFrame(rola); } poe(); };
-  const fim = e => { L.removeEventListener('pointermove', move); L.removeEventListener('pointerup', fim); L.removeEventListener('pointercancel', fim); cancelAnimationFrame(raf); document.body.classList.remove('puxando'); const { anda, para } = puxa; puxa = null; if (!anda) { if (e.type === 'pointerup' && ev.target.closest('.txt')) edita(de); return; } fichas(S.seq); if (e.type === 'pointerup' && para !== de) altera(() => { S.seq = muda(S.seq, de, para); }); };
-  L.addEventListener('pointermove', move); L.addEventListener('pointerup', fim); L.addEventListener('pointercancel', fim);
+/* No toque, segurar pega o nome e um deslize rápido rola a tela. A alça e o mouse pegam na hora. */
+let semClique = 0;
+function pega(ev) {
+  const f = ev.target.closest('.ficha'); if (!f || ev.button || puxa || !ev.isPrimary) return; const L = $('#listaN'), lis = $$('#listaN>li'), de = lis.indexOf(f.closest('li')), rato = ev.pointerType === 'mouse', ja = rato || ev.target.closest('.pega'), x0 = ev.clientX, y0 = ev.clientY, s0 = scrollY, x = S.seq[de];
+  let y = y0, para = de, anda = false, raf = 0, prazo = 0, meios = null, ult = 0; const P = puxa = { preso: false };
+  const desenho = q => lis.forEach((li, i) => { const o = S.seq[i], g = li.querySelector('.ficha'); if (o && o !== x && g) { const t = q.indexOf(o); g.style.transform = t === i ? '' : `translateY(${meios[t] - meios[i]}px)`; } li.classList.toggle('alvo', i === para); });
+  const poe = () => { const d = y + scrollY - y0 - s0, c = meios[de] + d; f.style.transform = `translateY(${Math.max(meios[0] - meios[de] - 20, Math.min(meios.at(-1) - meios[de] + 20, d))}px)`; let m = 0; meios.forEach((v, i) => { if (Math.abs(v - c) < Math.abs(meios[m] - c)) m = i; }); if (m !== para) { para = m; desenho(muda(S.seq, de, para)); } };
+  const rola = t => { const dt = Math.min(40, t - ult || 16); ult = t; const topo = 95, base = innerHeight - 105, v = y < topo && y < y0 - 12 ? y - topo : y > base && y > y0 + 12 ? y - base : 0; if (v) { scrollBy(0, Math.max(-60, Math.min(60, v)) * dt * .013); poe(); } raf = requestAnimationFrame(rola); };
+  const prende = () => { P.preso = true; meios = lis.map(l => { const b = l.children[2].getBoundingClientRect(); return b.top + b.height / 2 + scrollY; }); f.classList.add('presa'); L.classList.add('puxando'); lis[de].classList.add('alvo'); getSelection()?.removeAllRanges(); if (!rato) navigator.vibrate?.(12); raf = requestAnimationFrame(rola); };
+  const move = e => { if (e.pointerId !== ev.pointerId) return; y = e.clientY; if (!P.preso) { if (Math.hypot(e.clientX - x0, y - y0) > 8) fim(e, true); return; } if (!anda && Math.abs(y - y0) < 4) return; anda = true; poe(); };
+  const limpaTudo = () => { lis.forEach(li => { li.classList.remove('alvo'); const g = li.querySelector('.ficha'); if (g) g.style.transform = ''; }); f.classList.remove('presa', 'solta'); L.classList.remove('puxando', 'pousando'); puxa = null; };
+  const fim = (e, desiste) => {
+    if (e.pointerId != null && e.pointerId !== ev.pointerId) return; clearTimeout(prazo); cancelAnimationFrame(raf); removeEventListener('pointermove', move); removeEventListener('pointerup', fim); removeEventListener('pointercancel', cancela); removeEventListener('keydown', tecla);
+    if (!P.preso) { puxa = null; return; } if (anda || !ja || desiste === true) semClique = Date.now() + 400; if (!anda) return limpaTudo(); if (desiste === true) { para = de; desenho(S.seq); }
+    L.classList.add('pousando'); f.classList.add('solta'); f.style.transform = `translateY(${meios[para] - meios[de]}px)`; // pousa no lugar e só então grava
+    setTimeout(() => { limpaTudo(); if (para === de) return; altera(() => { S.seq = muda(S.seq, de, para); }, true); st(para < S.g.nl ? `${x.txt} foi para a linha ${para + 1}.` : `${x.txt} ficou depois da última linha.`); }, calmo.matches ? 0 : MS);
+  };
+  const cancela = e => fim(e, true), tecla = e => { if (e.key === 'Escape') fim({}, true); };
+  addEventListener('pointermove', move); addEventListener('pointerup', fim); addEventListener('pointercancel', cancela); addEventListener('keydown', tecla);
+  if (rato) ev.preventDefault(); if (ja) prende(); else prazo = setTimeout(prende, 280);
 }
-$('#listaN').addEventListener('pointerdown', arrasta);
-$('#listaN').addEventListener('click', e => { if (e.target.closest('.txt') && e.pointerType && e.pointerType !== 'mouse') edita($$('#listaN>li').indexOf(e.target.closest('li'))); });
-$('#listaN').addEventListener('keydown', e => { if (!e.target.closest('.pega') || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const i = $$('#listaN>li').indexOf(e.target.closest('li')), p = i + (e.key === 'ArrowUp' ? -1 : 1); if (p < 0 || p >= $$('#listaN>li').length) return; altera(() => { S.seq = muda(S.seq, i, p); }); $$('#listaN>li')[p].querySelector('.pega')?.focus(); });
+$('#listaN').addEventListener('pointerdown', pega);
+$('#listaN').addEventListener('touchmove', e => { if (puxa?.preso && e.cancelable) e.preventDefault(); }, { passive: false }); // com o nome na mão, a tela não rola sozinha
+$('#listaN').addEventListener('contextmenu', e => { if (e.target.closest('.ficha')) e.preventDefault(); });
+$('#listaN').addEventListener('click', e => { if (Date.now() < semClique || puxa) return; if (e.target.closest('.txt')) edita($$('#listaN>li').indexOf(e.target.closest('li'))); });
+$('#listaN').addEventListener('keydown', e => { if (!e.target.closest('.pega') || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const i = $$('#listaN>li').indexOf(e.target.closest('li')), p = i + (e.key === 'ArrowUp' ? -1 : 1); if (puxa || p < 0 || p >= $$('#listaN>li').length) return; altera(() => { S.seq = muda(S.seq, i, p); }); $$('#listaN>li')[p].querySelector('.pega')?.focus(); });
 
 /* ---------- planilha ---------- */
 const R2 = v => Math.round(v * 100) / 100;
@@ -849,7 +875,7 @@ async function bd(modo, f) { const b = await banco(); return new Promise((ok, no
 let tg = 0; function guarda() { clearTimeout(tg); tg = setTimeout(async () => { if (!S) return; const o = JSON.parse(JSON.stringify(S)); o.busca = limpa([S.titulo, ...S.seq.map(n => n?.txt), S.turma, ...S.cab, ...S.grupos.map(g => g.sig)].join(' ')) + ' ' + S.titulo.toLowerCase(); try { await bd('readwrite', s => s.put(o)); } catch { st('Não consegui guardar no arquivo deste aparelho.'); } }, 400); }
 async function arquivo() {
   const D = $('#dArq'), L = el('div'), tit = el('input', { value: S?.titulo || '', placeholder: 'Tarefas SP, 1ºB, 4º bimestre', oninput: e => { S.titulo = e.target.value; guarda(); } }); let t = []; try { t = (await bd('readonly', s => s.getAll())).filter(x => x.seq).sort((a, b) => b.data.localeCompare(a.data)); } catch { }
-  const lista = q => { const k = limpa(q); L.replaceChildren(...t.filter(x => !k || x.busca?.includes(k) || x.titulo.toLowerCase().includes(q.toLowerCase())).map(x => el('div', { className: 'item' }, el('div', {}, el('strong', {}, x.titulo || [x.turma, x.coluna].filter(Boolean).join(', ') || 'Sem título'), el('div', { className: 'nota' }, new Date(x.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))), el('button', { className: 'mini', onclick: () => { clearTimeout(tg); S = x; S.so = true; F = null; desfaz = null; D.close(); vai('leitura'); } }, 'Abrir'), el('button', { className: 'mini perigo', onclick: async e => { if (e.target.dataset.c) { await bd('readwrite', s => s.delete(x.id)); t = t.filter(y => y !== x); if (S?.id === x.id) { clearTimeout(tg); S = null; F = null; vai('foto'); } lista(q); } else { e.target.dataset.c = 1; e.target.textContent = 'Apagar mesmo?'; } } }, 'Apagar')))); if (!L.children.length) L.append(el('p', { className: 'nota' }, t.length ? 'Nada encontrado.' : 'As leituras aparecem aqui depois da primeira foto.')); };
+  const lista = q => { const k = limpa(q); L.replaceChildren(...t.filter(x => !k || x.busca?.includes(k) || x.titulo.toLowerCase().includes(q.toLowerCase())).map(x => el('div', { className: 'item' }, el('div', {}, el('strong', {}, x.titulo || [x.turma, x.coluna].filter(Boolean).join(', ') || 'Sem título'), el('div', { className: 'nota' }, new Date(x.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))), el('button', { className: 'mini', onclick: () => { clearTimeout(tg); S = x; S.so = true; F = null; desfaz = []; D.close(); vai('leitura'); } }, 'Abrir'), el('button', { className: 'mini perigo', onclick: async e => { if (e.target.dataset.c) { await bd('readwrite', s => s.delete(x.id)); t = t.filter(y => y !== x); if (S?.id === x.id) { clearTimeout(tg); S = null; F = null; vai('foto'); } lista(q); } else { e.target.dataset.c = 1; e.target.textContent = 'Apagar mesmo?'; } } }, 'Apagar')))); if (!L.children.length) L.append(el('p', { className: 'nota' }, t.length ? 'Nada encontrado.' : 'As leituras aparecem aqui depois da primeira foto.')); };
   D.replaceChildren(el('h2', {}, 'Arquivo'), el('p', { className: 'nota' }, 'As leituras ficam neste navegador. A foto não é guardada.' + (/iPhone|iPad/.test(navigator.userAgent) ? ' O iPhone pode apagar esses dados depois de alguns dias sem uso, então gere o CSV no mesmo dia.' : '')), el('div', { className: 'pilha' }, S ? el('label', {}, 'Título da leitura aberta', tit) : '', el('input', { type: 'search', placeholder: 'Buscar por turma, aluno ou texto', 'aria-label': 'Buscar', oninput: e => lista(e.target.value) }), L, el('div', { className: 'linha' }, el('button', { onclick: () => baixa('leituras.json', JSON.stringify(t), 'application/json') }, 'Exportar tudo'), el('button', { className: 'perigo', onclick: async e => { if (!e.target.dataset.c) { e.target.dataset.c = 1; e.target.textContent = 'Apagar tudo mesmo?'; return; } clearTimeout(tg); await bd('readwrite', s => s.clear()); t = []; S = null; F = null; lista(''); vai('foto'); } }, 'Apagar tudo'), el('button', { onclick: () => D.close() }, 'Fechar')))); lista(''); D.showModal();
 }
 
@@ -874,7 +900,7 @@ $$('#vista button').forEach(b => b.onclick = () => { vista = b.dataset.v; $$('#v
 $('#zMais').onclick = () => { zoom = Math.min(5, zoom * 1.4); desenha(); }; $('#zMenos').onclick = () => { zoom = Math.max(1, zoom / 1.4); desenha(); };
 for (const i of ['#nl', '#nc']) $(i).onchange = () => { calculaGrade(false); desenha(); }; $('#bAuto').onclick = async () => { await espera('Contando linhas e colunas…', () => calculaGrade(true)); desenha(); }; $('#bCantos').onclick = async () => { await espera('Procurando os cantos…', () => { cantosAuto(); calculaGrade(true); }); desenha(); }; $('#temNomes').onchange = desenha; $('#sens').onchange = () => { S.lido = false; };
 $('#bConferir').onclick = proximo; $('#corte').onchange = () => { agrupa(S.grupos.slice()); legenda(); tabela(); guarda(); }; $('#bLegSalva').onclick = () => { loja.set('legenda', { grupos: S.grupos.map(({ d, sig, valor }) => ({ d, sig, valor })), branco: S.branco, letra: S.letra }); st('Legenda guardada. As próximas fotos já vêm com ela.'); }; $('#bLegUsa').onclick = () => { const l = loja.get('legenda', null); if (!l) return st('Nenhuma legenda guardada ainda.'); herda(l.grupos, true); legenda(); tabela(); guarda(); };
-$('#bImporta').onclick = () => importa(); $('#bDesfaz').onclick = () => { if (!desfaz) return; const [a, b] = JSON.parse(desfaz); desfaz = null; S.seq = a; S.fora = b; pintaNomes(); guarda(); }; $('#metrica').onchange = e => { S.metrica = e.target.value; pintaPlanilha(); guarda(); }; $('#escala').onchange = pintaPlanilha;
+$('#bImporta').onclick = () => importa(); $('#bDesfaz').onclick = volta; $('#metrica').onchange = e => { S.metrica = e.target.value; pintaPlanilha(); guarda(); }; $('#escala').onchange = pintaPlanilha;
 $('#bCopiaCol').onclick = () => copia(colunaTxt(), null, 'Coluna copiada. Cole na primeira célula da planilha.'); $('#bCopiaTab').onclick = () => { const { cab, L } = tabelaCompleta(), h = `<table><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${L.map(r => `<tr>${r.map(([v, c]) => `<td${c ? ` style="background-color:${c}"` : ''}>${esc(seguro(String(v)))}</td>`).join('')}</tr>`).join('')}</table>`; copia([cab, ...L.map(r => r.map(c => seguro(String(c[0]))))].map(r => r.join('\t')).join('\n'), h, 'Tabela copiada.'); };
 $('#bCSV').onclick = () => { const { cab, L } = tabelaCompleta(), q = v => `"${seguro(String(v)).replace(/"/g, '""')}"`; baixa((S.titulo || 'leitura').replace(/[^\wÀ-ú ]/g, '') + '.csv', '\ufeff' + [cab.map(q), ...L.map(r => r.map(c => q(c[0])))].map(r => r.join(';')).join('\r\n'), 'text/csv'); };
 $('#turma').onchange = e => { S.turma = e.target.value; guarda(); }; $('#bEnvia').onclick = compartilha; $('#bEnvia').hidden = !podeEnviar; $('#bBaixa').className = podeEnviar && matchMedia('(pointer: coarse)').matches ? '' : 'pri'; $('#bEnvia').className = $('#bBaixa').className ? '' : 'pri';
